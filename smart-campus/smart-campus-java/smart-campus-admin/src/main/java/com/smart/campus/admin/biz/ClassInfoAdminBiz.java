@@ -24,8 +24,10 @@ import com.smart.campus.service.SysUserService;
 import com.smart.campus.service.TeacherClassService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.annotation.Resource;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -170,6 +172,25 @@ public class ClassInfoAdminBiz {
             vo.setMonitorName(monitor == null ? null : monitor.getRealName());
         }
         return vo;
+    }
+
+    /**
+     * 拖拽排序：按传入顺序从 1 递增重写 sort，一次事务批量提交
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void saveSort(List<Long> classIds) {
+        if (classIds == null || classIds.isEmpty()) {
+            return;
+        }
+        List<ClassInfo> beans = new ArrayList<>(classIds.size());
+        int sort = 1;
+        for (Long classId : classIds) {
+            ClassInfo bean = new ClassInfo();
+            bean.setClassId(classId);
+            bean.setSort(sort++);
+            beans.add(bean);
+        }
+        classInfoService.updateSortBatch(beans);
     }
 
     /**

@@ -2,6 +2,7 @@ package com.smart.campus.admin.controller;
 
 import com.smart.campus.admin.biz.ClassInfoAdminBiz;
 import com.smart.campus.admin.entity.dto.ClassInfoSaveDTO;
+import com.smart.campus.admin.entity.dto.ClassSortDTO;
 import com.smart.campus.admin.entity.vo.ClassInfoVO;
 import com.smart.campus.admin.entity.vo.ClassOptionVO;
 import com.smart.campus.controller.ABaseController;
@@ -74,6 +75,15 @@ public class ClassInfoController extends ABaseController {
     @PostMapping("detail")
     public ResponseVo<ClassInfoVO> detail(@RequestBody ClassInfoSaveDTO bean) {
         return getSuccessResponseVo(classInfoAdminBiz.detail(bean.getClassId()));
+    }
+
+    /**
+     * 拖拽排序（按传入顺序从 1 递增重写）
+     */
+    @PostMapping("saveSort")
+    public ResponseVo<Void> saveSort(@RequestBody ClassSortDTO bean) {
+        classInfoAdminBiz.saveSort(bean.getClassIds());
+        return getSuccessResponseVo(null);
     }
 
     /**

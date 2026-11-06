@@ -1,11 +1,15 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import Sortable from 'sortablejs'
 
 import BaseDataTable from '@/components/BaseDataTable.vue'
 import ClassFormDrawer from './ClassFormDrawer.vue'
 import { loadDepartmentOptions } from '@/api/department'
-import { loadClassList, deleteClass, loadMajorOptions } from '@/api/class'
+import { loadClassList, deleteClass, loadMajorOptions, saveClassSort } from '@/api/class'
+
+// 拖拽排序需要完整的全局顺序，列表直接展示全部，不进行分页
+const ALL_PAGE_SIZE = 10000
 
 // ---------- 搜索条件 ----------
 const searchForm = reactive({
@@ -15,6 +19,16 @@ const searchForm = reactive({
   majorId: '',
   grade: '',
   status: ''
+})
+
+// 是否有搜索条件：有过滤时不提供拖拽排序（避免子集重排打乱全局顺序）
+const hasQuery = computed(() => {
+  const { classNameFuzzy, classCodeFuzzy, departmentId, majorId, grade, status } = searchForm
+  const hasDepartment = departmentId !== '' && departmentId !== null && departmentId !== undefined
+  const hasMajor = majorId !== '' && majorId !== null && majorId !== undefined
+  const hasGrade = grade !== '' && grade !== null && grade !== undefined
+  const hasStatus = status !== '' && status !== null && status !== undefined
+  return Boolean(classNameFuzzy || classCodeFuzzy || hasDepartment || hasMajor || hasGrade || hasStatus)
 })
 
 // ---------- 搜索区展开状态 ----------
@@ -39,13 +53,59 @@ const gradeOptions = computed(() => {
   return years
 })
 
-// ---------- 列表数据 ----------
-const pageData = ref({ totalCount: 0, pageSize: 15, pageNo: 1, pageTotal: 0, list: [] })
-const pageNo = ref(1)
-const pageSize = ref(15)
+// ---------- 列表数据（全部展示，无分页） ----------
+const pageData = ref({ totalCount: 0, pageSize: ALL_PAGE_SIZE, pageNo: 1, pageTotal: 0, list: [] })
 const loading = ref(false)
 
+// ---------- 表格拖拽排序 ----------
+const tableCardRef = ref(null)
+let sortableInstance = null
+
+function initSortable() {
+  destroySortable()
+  if (hasQuery.value) return
+  const tbody = tableCardRef.value?.querySelector('.el-table__body-wrapper tbody')
+  if (!tbody) return
+  sortableInstance = Sortable.create(tbody, {
+    handle: '.drag-handle',
+    animation: 150,
+    ghostClass: 'drag-ghost',
+    onEnd: handleDragEnd
+  })
+}
+
+function destroySortable() {
+  sortableInstance?.destroy()
+  sortableInstance = null
+}
+
+function setDragDisabled(disabled) {
+  sortableInstance?.option('disabled', disabled)
+}
+
+async function handleDragEnd(evt) {
+  const oldIndex = evt.oldIndex
+  const newIndex = evt.newIndex
+  if (oldIndex == null || newIndex == null || oldIndex === newIndex) return
+  setDragDisabled(true)
+  try {
+    // 按拖拽后的位置重排本地数据，并把整个顺序提交后端（排序从 1 递增）
+    const list = [...pageData.value.list]
+    const [moved] = list.splice(oldIndex, 1)
+    list.splice(newIndex, 0, moved)
+    pageData.value.list = list
+    await saveClassSort(list.map((item) => item.classId))
+    ElMessage.success('排序已保存')
+  } catch (e) {
+    // 保存失败回到服务端顺序
+    loadList()
+  } finally {
+    setDragDisabled(false)
+  }
+}
+
 const columns = [
+  { prop: 'drag', label: '排序', width: 60, align: 'center', slot: 'drag' },
   { prop: 'classCode', label: '班级编码', width: 120 },
   { prop: 'className', label: '班级名称', minWidth: 160 },
   { prop: 'departmentName', label: '所属院系', width: 150 },
@@ -63,33 +123,30 @@ async function loadList() {
   try {
     pageData.value = await loadClassList({
       ...searchForm,
-      pageNo: pageNo.value,
-      pageSize: pageSize.value
+      pageNo: 1,
+      pageSize: ALL_PAGE_SIZE
     })
   } finally {
     loading.value = false
+    await nextTick()
+    initSortable()
   }
 }
 
 function handleSearch() {
-  pageNo.value = 1
   loadList()
 }
 
-function handleReset() {
+async function handleReset() {
   searchForm.classNameFuzzy = ''
   searchForm.classCodeFuzzy = ''
   searchForm.departmentId = ''
   searchForm.majorId = ''
   searchForm.grade = ''
   searchForm.status = ''
+  // 院系清空后专业恢复为全量选项
+  majorOptions.value = await loadMajorOptions()
   handleSearch()
-}
-
-function handlePageChange({ pageNo: no, pageSize: size }) {
-  pageNo.value = no
-  pageSize.value = size
-  loadList()
 }
 
 // 切换院系时联动刷新专业下拉，并清空已选专业
@@ -134,10 +191,6 @@ async function handleDelete(row) {
   }
   await deleteClass(row.classId)
   ElMessage.success('删除成功')
-  // 删除当前页最后一条时回退一页，避免出现空页
-  if (pageData.value.list.length === 1 && pageNo.value > 1) {
-    pageNo.value -= 1
-  }
   loadList()
 }
 
@@ -147,8 +200,14 @@ function handleDrawerSuccess() {
 }
 
 onMounted(async () => {
-  departmentOptions.value = await loadDepartmentOptions()
+  const [departments, majors] = await Promise.all([loadDepartmentOptions(), loadMajorOptions()])
+  departmentOptions.value = departments
+  majorOptions.value = majors
   loadList()
+})
+
+onBeforeUnmount(() => {
+  destroySortable()
 })
 </script>
 
@@ -170,18 +229,7 @@ onMounted(async () => {
                 />
               </el-form-item>
             </el-col>
-            <el-col v-show="expanded" :span="6">
-              <el-form-item label="班级编码">
-                <el-input
-                  v-model="searchForm.classCodeFuzzy"
-                  placeholder="请输入班级编码"
-                  clearable
-                  @keyup.enter="handleSearch"
-                  @clear="handleSearch"
-                />
-              </el-form-item>
-            </el-col>
-            <el-col v-show="expanded" :span="6">
+            <el-col :span="6">
               <el-form-item label="所属院系">
                 <el-select
                   v-model="searchForm.departmentId"
@@ -199,25 +247,7 @@ onMounted(async () => {
                 </el-select>
               </el-form-item>
             </el-col>
-            <!-- 操作按钮：收起时占满剩余栅格，展开时收到 6 格，始终靠右不位移 -->
-            <el-col :span="expanded ? 6 : 18">
-              <div class="search-actions">
-                <el-button class="expand-btn" @click="toggleExpand">
-                  {{ expanded ? '收起' : '展开' }}
-                  <el-icon>
-                    <ArrowDown v-if="!expanded" />
-                    <ArrowUp v-else />
-                  </el-icon>
-                </el-button>
-                <el-button type="primary" @click="handleSearch">
-                  <el-icon><Search /></el-icon>查询
-                </el-button>
-                <el-button @click="handleReset">
-                  <el-icon><RefreshLeft /></el-icon>重置
-                </el-button>
-              </div>
-            </el-col>
-            <el-col v-show="expanded" :span="6">
+            <el-col :span="6">
               <el-form-item label="所属专业">
                 <el-select
                   v-model="searchForm.majorId"
@@ -235,12 +265,41 @@ onMounted(async () => {
                 </el-select>
               </el-form-item>
             </el-col>
+            <el-col :span="6">
+              <div class="search-actions">
+                <el-button class="expand-btn" @click="toggleExpand">
+                  {{ expanded ? '收起' : '展开' }}
+                  <el-icon>
+                    <ArrowDown v-if="!expanded" />
+                    <ArrowUp v-else />
+                  </el-icon>
+                </el-button>
+                <el-button type="primary" @click="handleSearch">
+                  <el-icon><Search /></el-icon>查询
+                </el-button>
+                <el-button @click="handleReset">
+                  <el-icon><RefreshLeft /></el-icon>重置
+                </el-button>
+              </div>
+            </el-col>
+            <el-col v-show="expanded" :span="6">
+              <el-form-item label="班级编码">
+                <el-input
+                  v-model="searchForm.classCodeFuzzy"
+                  placeholder="请输入班级编码"
+                  clearable
+                  @keyup.enter="handleSearch"
+                  @clear="handleSearch"
+                />
+              </el-form-item>
+            </el-col>
             <el-col v-show="expanded" :span="6">
               <el-form-item label="年级">
                 <el-select
                   v-model="searchForm.grade"
                   placeholder="全部"
                   clearable
+                  filterable
                   @change="handleSearch"
                 >
                   <el-option v-for="year in gradeOptions" :key="year" :label="`${year}级`" :value="year" />
@@ -253,6 +312,7 @@ onMounted(async () => {
                   v-model="searchForm.status"
                   placeholder="全部"
                   clearable
+                  filterable
                   @change="handleSearch"
                 >
                   <el-option label="启用" :value="1" />
@@ -268,16 +328,23 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- 表格卡片（分页） -->
-    <div class="card table-card">
+    <!-- 表格卡片（全部展示，无分页） -->
+    <div class="card table-card" ref="tableCardRef">
       <BaseDataTable
         :columns="columns"
         :data="pageData"
         :loading="loading"
         :selection="false"
+        :show-pagination="false"
         row-key="classId"
-        @page-change="handlePageChange"
       >
+        <template #drag>
+          <span
+            class="iconfont icon-drag_sort-copy drag-handle"
+            :class="{ 'is-disabled': hasQuery }"
+            :title="hasQuery ? '请清空搜索条件后再拖拽排序' : '拖拽排序'"
+          />
+        </template>
         <template #status="{ row }">
           <el-tag :type="row.status === 1 ? 'success' : 'danger'" effect="light">
             {{ row.status === 1 ? '启用' : '禁用' }}
@@ -364,6 +431,29 @@ onMounted(async () => {
     flex: 1;
     min-height: 0;
     overflow: hidden;
+  }
+
+  .drag-handle {
+    font-size: 18px;
+    cursor: grab;
+    color: var(--color-text-regular);
+
+    &:hover {
+      color: var(--color-primary);
+    }
+
+    &.is-disabled {
+      cursor: not-allowed;
+      opacity: 0.35;
+
+      &:hover {
+        color: var(--color-text-regular);
+      }
+    }
+  }
+
+  :deep(.drag-ghost) {
+    opacity: 0.6;
   }
 }
 </style>

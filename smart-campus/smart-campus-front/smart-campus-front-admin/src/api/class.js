@@ -38,6 +38,15 @@ export function deleteClass(classId) {
   })
 }
 
+// 拖拽排序（传入拖拽后的班级ID顺序，下标 0 → 排序 1）
+export function saveClassSort(classIds) {
+  return request({
+    url: '/classInfo/saveSort',
+    method: 'post',
+    data: { classIds }
+  })
+}
+
 // 班级详情
 export function getClassDetail(classId) {
   return request({

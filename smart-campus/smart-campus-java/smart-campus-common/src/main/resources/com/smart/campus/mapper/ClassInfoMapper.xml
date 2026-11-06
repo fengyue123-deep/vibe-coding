@@ -464,7 +464,20 @@
 				update_time=#{bean.updateTime},
 			</if>
 		</set>
-		 where class_code =#{classCode} 
+		 where class_code =#{classCode}
+	</update>
+
+	<!--批量更新排序：一次 UPDATE 按 CASE 逐行设置 sort-->
+	<update id="updateSortBatch" parameterType="java.util.List">
+		update class_info set sort = case class_id
+		<foreach collection="list" item="item">
+			when #{item.classId} then #{item.sort}
+		</foreach>
+		end
+		where class_id in
+		<foreach collection="list" item="item" open="(" separator="," close=")">
+			#{item.classId}
+		</foreach>
 	</update>
 
 </mapper>

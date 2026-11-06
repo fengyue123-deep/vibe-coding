@@ -116,5 +116,15 @@ public class ClassInfoServiceImpl implements ClassInfoService {
 		return this.classInfoMapper.deleteByClassCode(classCode);
 	}
 
+	/**
+	 * 批量更新排序（拖拽排序）
+	*/
+	public Integer updateSortBatch(List<ClassInfo> listBean){
+		if (listBean == null || listBean.isEmpty()){
+			return 0;
+		}
+		return this.classInfoMapper.updateSortBatch(listBean);
+	}
+
 
 }

@@ -70,5 +70,10 @@ public interface ClassInfoService {
 	*/
 	Integer deleteByClassCode(String classCode);
 
+	/**
+	 * 批量更新排序（拖拽排序，每条记录带排序序号）
+	*/
+	Integer updateSortBatch(List<ClassInfo> listBean);
+
 
 }
