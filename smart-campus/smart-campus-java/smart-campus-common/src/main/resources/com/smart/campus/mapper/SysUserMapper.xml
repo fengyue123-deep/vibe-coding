@@ -1,0 +1,513 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.SysUserMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.SysUser">
+		<!-- 用户ID -->
+		<id column="user_id" property="userId" />
+		<!-- 登录账号 -->
+		<result column="username" property="username" />
+		<!-- 登录密码（加密存储） -->
+		<result column="password" property="password" />
+		<!-- 真实姓名 -->
+		<result column="real_name" property="realName" />
+		<!-- 角色类型：1管理员 2教师 3学生 -->
+		<result column="role_type" property="roleType" />
+		<!-- 性别：1男 2女 0未知 -->
+		<result column="gender" property="gender" />
+		<!-- 学生所属班级ID，老师所属班级多个ID用逗号隔开 -->
+		<result column="class_id" property="classId" />
+		<!-- 教师所属院系ID（仅teacher角色使用，student通过班级可推导院系） -->
+		<result column="department_id" property="departmentId" />
+		<!-- 手机号 -->
+		<result column="phone" property="phone" />
+		<!-- 邮箱 -->
+		<result column="email" property="email" />
+		<!-- 头像地址 -->
+		<result column="avatar" property="avatar" />
+		<!-- 状态：1正常 0停用 -->
+		<result column="status" property="status" />
+		<!-- 创建时间 -->
+		<result column="create_time" property="createTime" />
+		<!-- 更新时间 -->
+		<result column="update_time" property="updateTime" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		user_id,username,password,real_name,role_type,gender,class_id,department_id,phone,email,avatar,status,create_time,update_time
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.userId!=null">
+			and user_id= #{query.userId}
+		</if>
+		<if test="query.username!=null and query.username!=''">
+			and username= #{query.username}
+		</if>
+		<if test="query.password!=null and query.password!=''">
+			and password= #{query.password}
+		</if>
+		<if test="query.realName!=null and query.realName!=''">
+			and real_name= #{query.realName}
+		</if>
+		<if test="query.roleType!=null">
+			and role_type= #{query.roleType}
+		</if>
+		<if test="query.gender!=null">
+			and gender= #{query.gender}
+		</if>
+		<if test="query.classId!=null and query.classId!=''">
+			and class_id= #{query.classId}
+		</if>
+		<if test="query.departmentId!=null">
+			and department_id= #{query.departmentId}
+		</if>
+		<if test="query.phone!=null and query.phone!=''">
+			and phone= #{query.phone}
+		</if>
+		<if test="query.email!=null and query.email!=''">
+			and email= #{query.email}
+		</if>
+		<if test="query.avatar!=null and query.avatar!=''">
+			and avatar= #{query.avatar}
+		</if>
+		<if test="query.status!=null">
+			and status= #{query.status}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+		<if test="query.updateTime!=null">
+			and update_time= #{query.updateTime}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.usernameFuzzy != null and query.usernameFuzzy != ''">
+			and username like concat('%',#{query.usernameFuzzy},'%')
+		</if>
+		<if test="query.passwordFuzzy != null and query.passwordFuzzy != ''">
+			and password like concat('%',#{query.passwordFuzzy},'%')
+		</if>
+		<if test="query.realNameFuzzy != null and query.realNameFuzzy != ''">
+			and real_name like concat('%',#{query.realNameFuzzy},'%')
+		</if>
+		<if test="query.classIdFuzzy != null and query.classIdFuzzy != ''">
+			and class_id like concat('%',#{query.classIdFuzzy},'%')
+		</if>
+		<if test="query.phoneFuzzy != null and query.phoneFuzzy != ''">
+			and phone like concat('%',#{query.phoneFuzzy},'%')
+		</if>
+		<if test="query.emailFuzzy != null and query.emailFuzzy != ''">
+			and email like concat('%',#{query.emailFuzzy},'%')
+		</if>
+		<if test="query.avatarFuzzy != null and query.avatarFuzzy != ''">
+			and avatar like concat('%',#{query.avatarFuzzy},'%')
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.updateTimeStart != null and query.updateTimeStart != ''">
+			<![CDATA[ and update_time >= str_to_date(#{query.updateTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.updateTimeEnd != null and query.updateTimeEnd != ''">
+			<![CDATA[ and update_time < date_sub(str_to_date(#{query.updateTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from sys_user<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from sys_user<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.SysUser">
+		<selectKey keyProperty="bean.userId" resultType="Long" order="AFTER">
+			SELECT LAST_INSERT_ID()
+		</selectKey>
+			INSERT INTO sys_user 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.userId!=null">
+				user_id,
+			</if>
+			<if test="bean.username!=null">
+				username,
+			</if>
+			<if test="bean.password!=null">
+				password,
+			</if>
+			<if test="bean.realName!=null">
+				real_name,
+			</if>
+			<if test="bean.roleType!=null">
+				role_type,
+			</if>
+			<if test="bean.gender!=null">
+				gender,
+			</if>
+			<if test="bean.classId!=null">
+				class_id,
+			</if>
+			<if test="bean.departmentId!=null">
+				department_id,
+			</if>
+			<if test="bean.phone!=null">
+				phone,
+			</if>
+			<if test="bean.email!=null">
+				email,
+			</if>
+			<if test="bean.avatar!=null">
+				avatar,
+			</if>
+			<if test="bean.status!=null">
+				status,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.userId!=null">
+				#{bean.userId},
+			</if>
+			<if test="bean.username!=null">
+				#{bean.username},
+			</if>
+			<if test="bean.password!=null">
+				#{bean.password},
+			</if>
+			<if test="bean.realName!=null">
+				#{bean.realName},
+			</if>
+			<if test="bean.roleType!=null">
+				#{bean.roleType},
+			</if>
+			<if test="bean.gender!=null">
+				#{bean.gender},
+			</if>
+			<if test="bean.classId!=null">
+				#{bean.classId},
+			</if>
+			<if test="bean.departmentId!=null">
+				#{bean.departmentId},
+			</if>
+			<if test="bean.phone!=null">
+				#{bean.phone},
+			</if>
+			<if test="bean.email!=null">
+				#{bean.email},
+			</if>
+			<if test="bean.avatar!=null">
+				#{bean.avatar},
+			</if>
+			<if test="bean.status!=null">
+				#{bean.status},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.SysUser">
+			INSERT INTO sys_user 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.userId!=null">
+				user_id,
+			</if>
+			<if test="bean.username!=null">
+				username,
+			</if>
+			<if test="bean.password!=null">
+				password,
+			</if>
+			<if test="bean.realName!=null">
+				real_name,
+			</if>
+			<if test="bean.roleType!=null">
+				role_type,
+			</if>
+			<if test="bean.gender!=null">
+				gender,
+			</if>
+			<if test="bean.classId!=null">
+				class_id,
+			</if>
+			<if test="bean.departmentId!=null">
+				department_id,
+			</if>
+			<if test="bean.phone!=null">
+				phone,
+			</if>
+			<if test="bean.email!=null">
+				email,
+			</if>
+			<if test="bean.avatar!=null">
+				avatar,
+			</if>
+			<if test="bean.status!=null">
+				status,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.userId!=null">
+				#{bean.userId},
+			</if>
+			<if test="bean.username!=null">
+				#{bean.username},
+			</if>
+			<if test="bean.password!=null">
+				#{bean.password},
+			</if>
+			<if test="bean.realName!=null">
+				#{bean.realName},
+			</if>
+			<if test="bean.roleType!=null">
+				#{bean.roleType},
+			</if>
+			<if test="bean.gender!=null">
+				#{bean.gender},
+			</if>
+			<if test="bean.classId!=null">
+				#{bean.classId},
+			</if>
+			<if test="bean.departmentId!=null">
+				#{bean.departmentId},
+			</if>
+			<if test="bean.phone!=null">
+				#{bean.phone},
+			</if>
+			<if test="bean.email!=null">
+				#{bean.email},
+			</if>
+			<if test="bean.avatar!=null">
+				#{bean.avatar},
+			</if>
+			<if test="bean.status!=null">
+				#{bean.status},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.password!=null">
+				 password = values(password),
+			</if>
+			<if test="bean.realName!=null">
+				 real_name = values(real_name),
+			</if>
+			<if test="bean.roleType!=null">
+				 role_type = values(role_type),
+			</if>
+			<if test="bean.gender!=null">
+				 gender = values(gender),
+			</if>
+			<if test="bean.classId!=null">
+				 class_id = values(class_id),
+			</if>
+			<if test="bean.departmentId!=null">
+				 department_id = values(department_id),
+			</if>
+			<if test="bean.phone!=null">
+				 phone = values(phone),
+			</if>
+			<if test="bean.email!=null">
+				 email = values(email),
+			</if>
+			<if test="bean.avatar!=null">
+				 avatar = values(avatar),
+			</if>
+			<if test="bean.status!=null">
+				 status = values(status),
+			</if>
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+			<if test="bean.updateTime!=null">
+				 update_time = values(update_time),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.SysUser" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO sys_user (username,password,real_name,role_type,gender,class_id,department_id,phone,email,avatar,status,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.username},#{item.password},#{item.realName},#{item.roleType},#{item.gender},#{item.classId},#{item.departmentId},#{item.phone},#{item.email},#{item.avatar},#{item.status},#{item.createTime},#{item.updateTime})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.SysUser" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO sys_user (username,password,real_name,role_type,gender,class_id,department_id,phone,email,avatar,status,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.username},#{item.password},#{item.realName},#{item.roleType},#{item.gender},#{item.classId},#{item.departmentId},#{item.phone},#{item.email},#{item.avatar},#{item.status},#{item.createTime},#{item.updateTime})
+		</foreach>
+			on DUPLICATE key update
+			username =values(username),password =values(password),real_name =values(real_name),role_type =values(role_type),gender =values(gender),class_id =values(class_id),department_id =values(department_id),phone =values(phone),email =values(email),avatar =values(avatar),status =values(status),create_time =values(create_time),update_time =values(update_time)
+	</insert>
+
+			<!--通过UserId查询-->
+	<select id="selectByUserId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from sys_user where user_id =#{userId}
+	</select>
+
+			<!--通过UserId集合批量查询-->
+	<select id="selectByUserIds" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from sys_user where user_id in
+		<foreach collection="userIds" item="userId" open="(" separator="," close=")">
+			#{userId}
+		</foreach>
+	</select>
+
+			<!--通过UserId删除-->
+	<delete id="deleteByUserId">
+		delete from sys_user where user_id =#{userId} 
+	</delete>
+
+			<!--通过UserId修改-->
+	<update id="updateByUserId" parameterType="com.smart.campus.entity.po.SysUser">
+		update sys_user
+		<set>
+			<if test="bean.userId!=null">
+				user_id=#{bean.userId},
+			</if>
+			<if test="bean.username!=null">
+				username=#{bean.username},
+			</if>
+			<if test="bean.password!=null">
+				password=#{bean.password},
+			</if>
+			<if test="bean.realName!=null">
+				real_name=#{bean.realName},
+			</if>
+			<if test="bean.roleType!=null">
+				role_type=#{bean.roleType},
+			</if>
+			<if test="bean.gender!=null">
+				gender=#{bean.gender},
+			</if>
+			<if test="bean.classId!=null">
+				class_id=#{bean.classId},
+			</if>
+			<if test="bean.departmentId!=null">
+				department_id=#{bean.departmentId},
+			</if>
+			<if test="bean.phone!=null">
+				phone=#{bean.phone},
+			</if>
+			<if test="bean.email!=null">
+				email=#{bean.email},
+			</if>
+			<if test="bean.avatar!=null">
+				avatar=#{bean.avatar},
+			</if>
+			<if test="bean.status!=null">
+				status=#{bean.status},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where user_id =#{userId} 
+	</update>
+
+			<!--通过Username查询-->
+	<select id="selectByUsername" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from sys_user where username =#{username} 
+	</select>
+
+			<!--通过Username删除-->
+	<delete id="deleteByUsername">
+		delete from sys_user where username =#{username} 
+	</delete>
+
+			<!--通过Username修改-->
+	<update id="updateByUsername" parameterType="com.smart.campus.entity.po.SysUser">
+		update sys_user
+		<set>
+			<if test="bean.userId!=null">
+				user_id=#{bean.userId},
+			</if>
+			<if test="bean.username!=null">
+				username=#{bean.username},
+			</if>
+			<if test="bean.password!=null">
+				password=#{bean.password},
+			</if>
+			<if test="bean.realName!=null">
+				real_name=#{bean.realName},
+			</if>
+			<if test="bean.roleType!=null">
+				role_type=#{bean.roleType},
+			</if>
+			<if test="bean.gender!=null">
+				gender=#{bean.gender},
+			</if>
+			<if test="bean.classId!=null">
+				class_id=#{bean.classId},
+			</if>
+			<if test="bean.departmentId!=null">
+				department_id=#{bean.departmentId},
+			</if>
+			<if test="bean.phone!=null">
+				phone=#{bean.phone},
+			</if>
+			<if test="bean.email!=null">
+				email=#{bean.email},
+			</if>
+			<if test="bean.avatar!=null">
+				avatar=#{bean.avatar},
+			</if>
+			<if test="bean.status!=null">
+				status=#{bean.status},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where username =#{username} 
+	</update>
+
+</mapper>

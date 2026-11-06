@@ -1,0 +1,376 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.MajorMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.Major">
+		<!-- 专业ID -->
+		<id column="major_id" property="majorId" />
+		<!-- 专业编码 -->
+		<result column="major_code" property="majorCode" />
+		<!-- 专业名称 -->
+		<result column="major_name" property="majorName" />
+		<!-- 所属院系ID -->
+		<result column="department_id" property="departmentId" />
+		<!-- 排序 -->
+		<result column="sort" property="sort" />
+		<!-- 备注 -->
+		<result column="remark" property="remark" />
+		<!-- 状态：1正常 0停用 -->
+		<result column="status" property="status" />
+		<!-- 创建时间 -->
+		<result column="create_time" property="createTime" />
+		<!-- 更新时间 -->
+		<result column="update_time" property="updateTime" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		major_id,major_code,major_name,department_id,sort,remark,status,create_time,update_time
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.majorId!=null">
+			and major_id= #{query.majorId}
+		</if>
+		<if test="query.majorCode!=null and query.majorCode!=''">
+			and major_code= #{query.majorCode}
+		</if>
+		<if test="query.majorName!=null and query.majorName!=''">
+			and major_name= #{query.majorName}
+		</if>
+		<if test="query.departmentId!=null">
+			and department_id= #{query.departmentId}
+		</if>
+		<if test="query.sort!=null">
+			and sort= #{query.sort}
+		</if>
+		<if test="query.remark!=null and query.remark!=''">
+			and remark= #{query.remark}
+		</if>
+		<if test="query.status!=null">
+			and status= #{query.status}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+		<if test="query.updateTime!=null">
+			and update_time= #{query.updateTime}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.majorCodeFuzzy != null and query.majorCodeFuzzy != ''">
+			and major_code like concat('%',#{query.majorCodeFuzzy},'%')
+		</if>
+		<if test="query.majorNameFuzzy != null and query.majorNameFuzzy != ''">
+			and major_name like concat('%',#{query.majorNameFuzzy},'%')
+		</if>
+		<if test="query.remarkFuzzy != null and query.remarkFuzzy != ''">
+			and remark like concat('%',#{query.remarkFuzzy},'%')
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.updateTimeStart != null and query.updateTimeStart != ''">
+			<![CDATA[ and update_time >= str_to_date(#{query.updateTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.updateTimeEnd != null and query.updateTimeEnd != ''">
+			<![CDATA[ and update_time < date_sub(str_to_date(#{query.updateTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from major<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from major<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.Major">
+		<selectKey keyProperty="bean.majorId" resultType="Long" order="AFTER">
+			SELECT LAST_INSERT_ID()
+		</selectKey>
+			INSERT INTO major 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.majorId!=null">
+				major_id,
+			</if>
+			<if test="bean.majorCode!=null">
+				major_code,
+			</if>
+			<if test="bean.majorName!=null">
+				major_name,
+			</if>
+			<if test="bean.departmentId!=null">
+				department_id,
+			</if>
+			<if test="bean.sort!=null">
+				sort,
+			</if>
+			<if test="bean.remark!=null">
+				remark,
+			</if>
+			<if test="bean.status!=null">
+				status,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.majorId!=null">
+				#{bean.majorId},
+			</if>
+			<if test="bean.majorCode!=null">
+				#{bean.majorCode},
+			</if>
+			<if test="bean.majorName!=null">
+				#{bean.majorName},
+			</if>
+			<if test="bean.departmentId!=null">
+				#{bean.departmentId},
+			</if>
+			<if test="bean.sort!=null">
+				#{bean.sort},
+			</if>
+			<if test="bean.remark!=null">
+				#{bean.remark},
+			</if>
+			<if test="bean.status!=null">
+				#{bean.status},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.Major">
+			INSERT INTO major 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.majorId!=null">
+				major_id,
+			</if>
+			<if test="bean.majorCode!=null">
+				major_code,
+			</if>
+			<if test="bean.majorName!=null">
+				major_name,
+			</if>
+			<if test="bean.departmentId!=null">
+				department_id,
+			</if>
+			<if test="bean.sort!=null">
+				sort,
+			</if>
+			<if test="bean.remark!=null">
+				remark,
+			</if>
+			<if test="bean.status!=null">
+				status,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.majorId!=null">
+				#{bean.majorId},
+			</if>
+			<if test="bean.majorCode!=null">
+				#{bean.majorCode},
+			</if>
+			<if test="bean.majorName!=null">
+				#{bean.majorName},
+			</if>
+			<if test="bean.departmentId!=null">
+				#{bean.departmentId},
+			</if>
+			<if test="bean.sort!=null">
+				#{bean.sort},
+			</if>
+			<if test="bean.remark!=null">
+				#{bean.remark},
+			</if>
+			<if test="bean.status!=null">
+				#{bean.status},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.majorName!=null">
+				 major_name = values(major_name),
+			</if>
+			<if test="bean.departmentId!=null">
+				 department_id = values(department_id),
+			</if>
+			<if test="bean.sort!=null">
+				 sort = values(sort),
+			</if>
+			<if test="bean.remark!=null">
+				 remark = values(remark),
+			</if>
+			<if test="bean.status!=null">
+				 status = values(status),
+			</if>
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+			<if test="bean.updateTime!=null">
+				 update_time = values(update_time),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.Major" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO major (major_code,major_name,department_id,sort,remark,status,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.majorCode},#{item.majorName},#{item.departmentId},#{item.sort},#{item.remark},#{item.status},#{item.createTime},#{item.updateTime})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.Major" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO major (major_code,major_name,department_id,sort,remark,status,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.majorCode},#{item.majorName},#{item.departmentId},#{item.sort},#{item.remark},#{item.status},#{item.createTime},#{item.updateTime})
+		</foreach>
+			on DUPLICATE key update
+			major_code =values(major_code),major_name =values(major_name),department_id =values(department_id),sort =values(sort),remark =values(remark),status =values(status),create_time =values(create_time),update_time =values(update_time)
+	</insert>
+
+			<!--通过MajorId查询-->
+	<select id="selectByMajorId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from major where major_id =#{majorId} 
+	</select>
+
+			<!--通过MajorId删除-->
+	<delete id="deleteByMajorId">
+		delete from major where major_id =#{majorId} 
+	</delete>
+
+			<!--通过MajorId修改-->
+	<update id="updateByMajorId" parameterType="com.smart.campus.entity.po.Major">
+		update major
+		<set>
+			<if test="bean.majorId!=null">
+				major_id=#{bean.majorId},
+			</if>
+			<if test="bean.majorCode!=null">
+				major_code=#{bean.majorCode},
+			</if>
+			<if test="bean.majorName!=null">
+				major_name=#{bean.majorName},
+			</if>
+			<if test="bean.departmentId!=null">
+				department_id=#{bean.departmentId},
+			</if>
+			<if test="bean.sort!=null">
+				sort=#{bean.sort},
+			</if>
+			<if test="bean.remark!=null">
+				remark=#{bean.remark},
+			</if>
+			<if test="bean.status!=null">
+				status=#{bean.status},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where major_id =#{majorId} 
+	</update>
+
+			<!--通过MajorCode查询-->
+	<select id="selectByMajorCode" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from major where major_code =#{majorCode} 
+	</select>
+
+			<!--通过MajorCode删除-->
+	<delete id="deleteByMajorCode">
+		delete from major where major_code =#{majorCode} 
+	</delete>
+
+			<!--通过MajorCode修改-->
+	<update id="updateByMajorCode" parameterType="com.smart.campus.entity.po.Major">
+		update major
+		<set>
+			<if test="bean.majorId!=null">
+				major_id=#{bean.majorId},
+			</if>
+			<if test="bean.majorCode!=null">
+				major_code=#{bean.majorCode},
+			</if>
+			<if test="bean.majorName!=null">
+				major_name=#{bean.majorName},
+			</if>
+			<if test="bean.departmentId!=null">
+				department_id=#{bean.departmentId},
+			</if>
+			<if test="bean.sort!=null">
+				sort=#{bean.sort},
+			</if>
+			<if test="bean.remark!=null">
+				remark=#{bean.remark},
+			</if>
+			<if test="bean.status!=null">
+				status=#{bean.status},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where major_code =#{majorCode}
+	</update>
+
+	<!--批量更新排序：一次 UPDATE 按 CASE 逐行设置 sort-->
+	<update id="updateSortBatch" parameterType="java.util.List">
+		update major set sort = case major_id
+		<foreach collection="list" item="item">
+			when #{item.majorId} then #{item.sort}
+		</foreach>
+		end
+		where major_id in
+		<foreach collection="list" item="item" open="(" separator="," close=")">
+			#{item.majorId}
+		</foreach>
+	</update>
+
+</mapper>

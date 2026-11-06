@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.TeacherMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.Teacher">
+		<!-- 关联用户ID（sys_user.user_id，role_type=2） -->
+		<id column="user_id" property="userId" />
+		<!-- 工号 -->
+		<result column="teacher_no" property="teacherNo" />
+		<!-- 所属院系ID -->
+		<result column="department_id" property="departmentId" />
+		<!-- 职称，如教授/副教授 -->
+		<result column="title" property="title" />
+		<!-- 入职日期 -->
+		<result column="entry_date" property="entryDate" />
+		<!-- 创建时间 -->
+		<result column="create_time" property="createTime" />
+		<!-- 更新时间 -->
+		<result column="update_time" property="updateTime" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		user_id,teacher_no,department_id,title,entry_date,create_time,update_time
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.userId!=null">
+			and user_id= #{query.userId}
+		</if>
+		<if test="query.teacherNo!=null and query.teacherNo!=''">
+			and teacher_no= #{query.teacherNo}
+		</if>
+		<if test="query.departmentId!=null">
+			and department_id= #{query.departmentId}
+		</if>
+		<if test="query.title!=null and query.title!=''">
+			and title= #{query.title}
+		</if>
+		<if test="query.entryDate!=null">
+			and entry_date= #{query.entryDate}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+		<if test="query.updateTime!=null">
+			and update_time= #{query.updateTime}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.teacherNoFuzzy != null and query.teacherNoFuzzy != ''">
+			and teacher_no like concat('%',#{query.teacherNoFuzzy},'%')
+		</if>
+		<if test="query.titleFuzzy != null and query.titleFuzzy != ''">
+			and title like concat('%',#{query.titleFuzzy},'%')
+		</if>
+		<if test="query.entryDateStart != null and query.entryDateStart != ''">
+			<![CDATA[ and entry_date >= str_to_date(#{query.entryDateStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.entryDateEnd != null and query.entryDateEnd != ''">
+			<![CDATA[ and entry_date < date_sub(str_to_date(#{query.entryDateEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.updateTimeStart != null and query.updateTimeStart != ''">
+			<![CDATA[ and update_time >= str_to_date(#{query.updateTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.updateTimeEnd != null and query.updateTimeEnd != ''">
+			<![CDATA[ and update_time < date_sub(str_to_date(#{query.updateTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from teacher<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from teacher<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.Teacher">
+
+			INSERT INTO teacher 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.userId!=null">
+				user_id,
+			</if>
+			<if test="bean.teacherNo!=null">
+				teacher_no,
+			</if>
+			<if test="bean.departmentId!=null">
+				department_id,
+			</if>
+			<if test="bean.title!=null">
+				title,
+			</if>
+			<if test="bean.entryDate!=null">
+				entry_date,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.userId!=null">
+				#{bean.userId},
+			</if>
+			<if test="bean.teacherNo!=null">
+				#{bean.teacherNo},
+			</if>
+			<if test="bean.departmentId!=null">
+				#{bean.departmentId},
+			</if>
+			<if test="bean.title!=null">
+				#{bean.title},
+			</if>
+			<if test="bean.entryDate!=null">
+				#{bean.entryDate},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.Teacher">
+			INSERT INTO teacher 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.userId!=null">
+				user_id,
+			</if>
+			<if test="bean.teacherNo!=null">
+				teacher_no,
+			</if>
+			<if test="bean.departmentId!=null">
+				department_id,
+			</if>
+			<if test="bean.title!=null">
+				title,
+			</if>
+			<if test="bean.entryDate!=null">
+				entry_date,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.userId!=null">
+				#{bean.userId},
+			</if>
+			<if test="bean.teacherNo!=null">
+				#{bean.teacherNo},
+			</if>
+			<if test="bean.departmentId!=null">
+				#{bean.departmentId},
+			</if>
+			<if test="bean.title!=null">
+				#{bean.title},
+			</if>
+			<if test="bean.entryDate!=null">
+				#{bean.entryDate},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.departmentId!=null">
+				 department_id = values(department_id),
+			</if>
+			<if test="bean.title!=null">
+				 title = values(title),
+			</if>
+			<if test="bean.entryDate!=null">
+				 entry_date = values(entry_date),
+			</if>
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+			<if test="bean.updateTime!=null">
+				 update_time = values(update_time),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.Teacher" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO teacher (user_id,teacher_no,department_id,title,entry_date,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.userId},#{item.teacherNo},#{item.departmentId},#{item.title},#{item.entryDate},#{item.createTime},#{item.updateTime})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.Teacher" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO teacher (user_id,teacher_no,department_id,title,entry_date,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.userId},#{item.teacherNo},#{item.departmentId},#{item.title},#{item.entryDate},#{item.createTime},#{item.updateTime})
+		</foreach>
+			on DUPLICATE key update
+			user_id =values(user_id),teacher_no =values(teacher_no),department_id =values(department_id),title =values(title),entry_date =values(entry_date),create_time =values(create_time),update_time =values(update_time)
+	</insert>
+
+			<!--通过UserId查询-->
+	<select id="selectByUserId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from teacher where user_id =#{userId} 
+	</select>
+
+			<!--通过UserId删除-->
+	<delete id="deleteByUserId">
+		delete from teacher where user_id =#{userId} 
+	</delete>
+
+			<!--通过UserId修改-->
+	<update id="updateByUserId" parameterType="com.smart.campus.entity.po.Teacher">
+		update teacher
+		<set>
+			<if test="bean.userId!=null">
+				user_id=#{bean.userId},
+			</if>
+			<if test="bean.teacherNo!=null">
+				teacher_no=#{bean.teacherNo},
+			</if>
+			<if test="bean.departmentId!=null">
+				department_id=#{bean.departmentId},
+			</if>
+			<if test="bean.title!=null">
+				title=#{bean.title},
+			</if>
+			<if test="bean.entryDate!=null">
+				entry_date=#{bean.entryDate},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where user_id =#{userId} 
+	</update>
+
+			<!--通过TeacherNo查询-->
+	<select id="selectByTeacherNo" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from teacher where teacher_no =#{teacherNo} 
+	</select>
+
+			<!--通过TeacherNo删除-->
+	<delete id="deleteByTeacherNo">
+		delete from teacher where teacher_no =#{teacherNo} 
+	</delete>
+
+			<!--通过TeacherNo修改-->
+	<update id="updateByTeacherNo" parameterType="com.smart.campus.entity.po.Teacher">
+		update teacher
+		<set>
+			<if test="bean.userId!=null">
+				user_id=#{bean.userId},
+			</if>
+			<if test="bean.teacherNo!=null">
+				teacher_no=#{bean.teacherNo},
+			</if>
+			<if test="bean.departmentId!=null">
+				department_id=#{bean.departmentId},
+			</if>
+			<if test="bean.title!=null">
+				title=#{bean.title},
+			</if>
+			<if test="bean.entryDate!=null">
+				entry_date=#{bean.entryDate},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where teacher_no =#{teacherNo} 
+	</update>
+
+</mapper>
