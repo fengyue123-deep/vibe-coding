@@ -47,6 +47,12 @@
 		<if test="query.updateTime!=null">
 			and update_time= #{query.updateTime}
 		</if>
+		<if test="query.userIds != null and query.userIds.size() > 0">
+			and user_id in
+			<foreach collection="query.userIds" item="userId" open="(" separator="," close=")">
+				#{userId}
+			</foreach>
+		</if>
 	</sql>
 
 			<!--扩展的查询条件-->

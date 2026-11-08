@@ -95,6 +95,14 @@ public class ClassInfoController extends ABaseController {
     }
 
     /**
+     * 班级下拉选项（供学生 / 教师表单复用）
+     */
+    @GetMapping("getClassOptions")
+    public ResponseVo<List<ClassOptionVO>> getClassOptions() {
+        return getSuccessResponseVo(classInfoAdminBiz.getClassOptions());
+    }
+
+    /**
      * 班主任下拉选项
      */
     @GetMapping("getTeacherOptions")

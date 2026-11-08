@@ -85,4 +85,17 @@ public class TeacherClassQuery extends BaseParam {
 		return createTimeEnd;
 	}
 
+	/**
+	 * 教师ID集合（列表批量取带班班级名用）
+	 */
+	private java.util.List<Long> teacherIds;
+
+	public java.util.List<Long> getTeacherIds() {
+		return teacherIds;
+	}
+
+	public void setTeacherIds(java.util.List<Long> teacherIds) {
+		this.teacherIds = teacherIds;
+	}
+
 }

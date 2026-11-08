@@ -153,4 +153,82 @@ public class StudentQuery extends BaseParam {
 		return updateTimeEnd;
 	}
 
+	/**
+	 * 关联班级ID集合（按院系 / 专业筛选时，由 Biz 先查 class_info 后传入）
+	 */
+	private java.util.List<Long> classIds;
+
+	/**
+	 * 所属院系ID（非 student 表字段，仅供 Biz 解析班级ID）
+	 */
+	private Long departmentId;
+
+	/**
+	 * 所属专业ID（非 student 表字段，仅供 Biz 解析班级ID）
+	 */
+	private Long majorId;
+
+	/**
+	 * 关联用户ID集合（按用户姓名 / 状态筛选时，由 Biz 先查 sys_user 后传入）
+	 */
+	private java.util.List<Long> userIds;
+
+	/**
+	 * 真实姓名模糊匹配（非 student 表字段，仅供 Biz 解析用户ID）
+	 */
+	private String realNameFuzzy;
+
+	/**
+	 * 用户状态（非 student 表字段，仅供 Biz 解析用户ID）
+	 */
+	private Integer status;
+
+	public java.util.List<Long> getClassIds() {
+		return classIds;
+	}
+
+	public void setClassIds(java.util.List<Long> classIds) {
+		this.classIds = classIds;
+	}
+
+	public Long getDepartmentId() {
+		return departmentId;
+	}
+
+	public void setDepartmentId(Long departmentId) {
+		this.departmentId = departmentId;
+	}
+
+	public Long getMajorId() {
+		return majorId;
+	}
+
+	public void setMajorId(Long majorId) {
+		this.majorId = majorId;
+	}
+
+	public java.util.List<Long> getUserIds() {
+		return userIds;
+	}
+
+	public void setUserIds(java.util.List<Long> userIds) {
+		this.userIds = userIds;
+	}
+
+	public String getRealNameFuzzy() {
+		return realNameFuzzy;
+	}
+
+	public void setRealNameFuzzy(String realNameFuzzy) {
+		this.realNameFuzzy = realNameFuzzy;
+	}
+
+	public Integer getStatus() {
+		return status;
+	}
+
+	public void setStatus(Integer status) {
+		this.status = status;
+	}
+
 }

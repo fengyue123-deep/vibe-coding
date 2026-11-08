@@ -32,6 +32,12 @@
 		<if test="query.createTime!=null">
 			and create_time= #{query.createTime}
 		</if>
+		<if test="query.teacherIds != null and query.teacherIds.size() > 0">
+			and teacher_id in
+			<foreach collection="query.teacherIds" item="teacherId" open="(" separator="," close=")">
+				#{teacherId}
+			</foreach>
+		</if>
 	</sql>
 
 			<!--扩展的查询条件-->
@@ -189,7 +195,12 @@
 
 			<!--通过TeacherIdAndClassId删除-->
 	<delete id="deleteByTeacherIdAndClassId">
-		delete from teacher_class where teacher_id =#{teacherId}  and class_id =#{classId} 
+		delete from teacher_class where teacher_id =#{teacherId}  and class_id =#{classId}
+	</delete>
+
+			<!--通过TeacherId删除-->
+	<delete id="deleteByTeacherId">
+		delete from teacher_class where teacher_id =#{teacherId}
 	</delete>
 
 			<!--通过TeacherIdAndClassId修改-->

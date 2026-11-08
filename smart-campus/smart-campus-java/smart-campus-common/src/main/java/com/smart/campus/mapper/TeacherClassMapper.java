@@ -37,4 +37,9 @@ public interface TeacherClassMapper<T, P> extends BaseMapper<T, P>{
 	*/
 	Integer deleteByTeacherIdAndClassId(@Param("teacherId")Long teacherId, @Param("classId")Long classId);
 
+	/**
+	 * 根据TeacherId删除（教师带班关系全量重写时使用）
+	*/
+	Integer deleteByTeacherId(@Param("teacherId")Long teacherId);
+
 }

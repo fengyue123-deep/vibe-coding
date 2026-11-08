@@ -187,4 +187,43 @@ public class TeacherQuery extends BaseParam {
 		return updateTimeEnd;
 	}
 
+	/**
+	 * 关联用户ID集合（按用户姓名 / 状态筛选时，由 Biz 先查 sys_user 后传入）
+	 */
+	private java.util.List<Long> userIds;
+
+	/**
+	 * 真实姓名模糊匹配（非 teacher 表字段，仅供 Biz 解析用户ID）
+	 */
+	private String realNameFuzzy;
+
+	/**
+	 * 用户状态（非 teacher 表字段，仅供 Biz 解析用户ID）
+	 */
+	private Integer status;
+
+	public java.util.List<Long> getUserIds() {
+		return userIds;
+	}
+
+	public void setUserIds(java.util.List<Long> userIds) {
+		this.userIds = userIds;
+	}
+
+	public String getRealNameFuzzy() {
+		return realNameFuzzy;
+	}
+
+	public void setRealNameFuzzy(String realNameFuzzy) {
+		this.realNameFuzzy = realNameFuzzy;
+	}
+
+	public Integer getStatus() {
+		return status;
+	}
+
+	public void setStatus(Integer status) {
+		this.status = status;
+	}
+
 }

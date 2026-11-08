@@ -70,5 +70,10 @@ public interface TeacherClassService {
 	*/
 	Integer deleteByTeacherIdAndClassId(Long teacherId, Long classId);
 
+	/**
+	 * 根据TeacherId删除（教师带班关系全量重写时使用）
+	*/
+	Integer deleteByTeacherId(Long teacherId);
+
 
 }

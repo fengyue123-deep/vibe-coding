@@ -65,6 +65,14 @@ export function loadMajorOptions(departmentId) {
   })
 }
 
+// 班级下拉选项（供学生 / 教师表单复用）
+export function loadClassOptions() {
+  return request({
+    url: '/classInfo/getClassOptions',
+    method: 'get'
+  })
+}
+
 // 班主任下拉选项
 export function loadTeacherOptions() {
   return request({

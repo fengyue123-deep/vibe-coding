@@ -207,6 +207,18 @@ public class ClassInfoAdminBiz {
     }
 
     /**
+     * 班级下拉选项（启用状态，供学生 / 教师表单复用）
+     */
+    public List<ClassOptionVO> getClassOptions() {
+        ClassInfoQuery query = new ClassInfoQuery();
+        query.setStatus(1);
+        query.setOrderBy("sort asc, class_id asc");
+        return classInfoService.findListByParam(query).stream()
+                .map(classInfo -> new ClassOptionVO(classInfo.getClassId(), classInfo.getClassName()))
+                .collect(Collectors.toList());
+    }
+
+    /**
      * 班主任下拉选项（启用状态的教师）
      */
     public List<ClassOptionVO> getTeacherOptions() {

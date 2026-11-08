@@ -116,5 +116,12 @@ public class TeacherClassServiceImpl implements TeacherClassService {
 		return this.teacherClassMapper.deleteByTeacherIdAndClassId(teacherId, classId);
 	}
 
+	/**
+	 * 根据TeacherId删除（教师带班关系全量重写时使用）
+	*/
+	public Integer deleteByTeacherId(Long teacherId){
+		return this.teacherClassMapper.deleteByTeacherId(teacherId);
+	}
+
 
 }
