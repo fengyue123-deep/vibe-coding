@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
+import { adminLogout } from '@/api/auth'
 import menuList from '@/router/menu'
 import { useUserStore } from '@/stores/user'
 
@@ -42,11 +43,21 @@ function handleChildClick(child) {
   router.push(child.path)
 }
 
-function handleUserCommand(command) {
+async function handleUserCommand(command) {
   if (command === 'profile') {
     ElMessage.info('个人中心功能建设中')
-  } else if (command === 'logout') {
-    ElMessage.info('退出登录功能建设中')
+    return
+  }
+  if (command === 'logout') {
+    try {
+      await adminLogout()
+    } catch (e) {
+      // token 已失效时仍清除本地登录态
+    } finally {
+      userStore.logout()
+      ElMessage.success('已退出登录')
+      router.replace('/login')
+    }
   }
 }
 </script>
@@ -78,7 +89,7 @@ function handleUserCommand(command) {
         <el-dropdown trigger="click" @command="handleUserCommand">
           <span class="user-info">
             <el-avatar :size="32" class="user-avatar">{{ userStore.avatarText }}</el-avatar>
-            <span class="user-name">{{ userStore.userInfo.userName }}</span>
+            <span class="user-name">{{ userStore.userInfo.realName || userStore.userInfo.username || '管理员' }}</span>
             <el-icon class="user-caret"><ArrowDown /></el-icon>
           </span>
           <template #dropdown>

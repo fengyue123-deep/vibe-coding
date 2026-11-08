@@ -1,19 +1,25 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 
+import {
+  getToken,
+  getUserInfo,
+  removeToken,
+  removeUserInfo,
+  setToken as saveToken,
+  setUserInfo as saveUserInfo
+} from '@/utils/token'
+
 // 登录态 store：token、用户信息、菜单编码
-// 登录模块接入后，由后端返回数据填充
+// token 与用户信息通过 utils/token 与 localStorage 同步，刷新页面不丢失
 export const useUserStore = defineStore('user', () => {
-  const token = ref('')
-  const userInfo = ref({
-    userName: '管理员',
-    avatar: ''
-  })
+  const token = ref(getToken())
+  const userInfo = ref(getUserInfo())
   const menuCodes = ref([])
 
-  // 用户头像文字：无头像时取用户名首字符
+  // 用户头像文字：无头像时取姓名 / 账号首字符
   const avatarText = computed(() => {
-    const name = userInfo.value.userName || '管'
+    const name = userInfo.value.realName || userInfo.value.username || '管'
     return name.charAt(0)
   })
 
@@ -24,10 +30,12 @@ export const useUserStore = defineStore('user', () => {
 
   function setToken(value) {
     token.value = value
+    saveToken(value)
   }
 
   function setUserInfo(info) {
-    userInfo.value = info
+    userInfo.value = info || {}
+    saveUserInfo(info)
   }
 
   function setMenuCodes(codes) {
@@ -38,6 +46,8 @@ export const useUserStore = defineStore('user', () => {
     token.value = ''
     userInfo.value = {}
     menuCodes.value = []
+    removeToken()
+    removeUserInfo()
   }
 
   return {

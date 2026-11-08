@@ -10,6 +10,17 @@ const request = axios.create({
   timeout: 15000
 })
 
+// 登录失效统一处理：清空登录态并跳转登录页
+function handleUnauthorized(message) {
+  const userStore = useUserStore()
+  userStore.logout()
+  ElMessage.error(message || '登录已过期，请重新登录')
+  if (window.location.pathname !== '/login') {
+    const redirect = encodeURIComponent(window.location.pathname + window.location.search)
+    window.location.href = `/login?redirect=${redirect}`
+  }
+}
+
 // 请求拦截器：写入登录 token
 request.interceptors.request.use((config) => {
   const userStore = useUserStore()
@@ -25,6 +36,10 @@ request.interceptors.response.use(
     const res = response.data
     if (res.code === 200) {
       return res.data
+    }
+    if (res.code === 401) {
+      handleUnauthorized(res.info)
+      return Promise.reject(new Error(res.info || '登录已过期，请重新登录'))
     }
     ElMessage.error(res.info || '请求失败')
     return Promise.reject(new Error(res.info || '请求失败'))
