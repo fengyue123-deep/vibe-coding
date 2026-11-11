@@ -1,0 +1,544 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.ResourceInfoMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.ResourceInfo">
+		<!-- 资源ID(UUID) -->
+		<id column="resource_id" property="resourceId" />
+		<!-- 父节点ID，0表示根节点 -->
+		<result column="parent_id" property="parentId" />
+		<!-- 节点类型:1目录 2文件 -->
+		<result column="node_type" property="nodeType" />
+		<!-- 资源名称 -->
+		<result column="resource_name" property="resourceName" />
+		<!-- 资源类型:1 视频 2图片 3文档 4压缩包 5其他（仅文件使用） -->
+		<result column="resource_type" property="resourceType" />
+		<!-- 资源存储路径/URL（仅文件使用） -->
+		<result column="resource_path" property="resourcePath" />
+		<!-- 原始文件名（仅文件使用） -->
+		<result column="original_name" property="originalName" />
+		<!-- 文件大小（字节，仅文件使用） -->
+		<result column="file_size" property="fileSize" />
+		<!-- 文件扩展名（仅文件使用） -->
+		<result column="file_ext" property="fileExt" />
+		<!-- 封面图url，（仅视频使用） -->
+		<result column="cover_path" property="coverPath" />
+		<!-- 资源描述 -->
+		<result column="description" property="description" />
+		<!-- 上传用户ID -->
+		<result column="upload_user_id" property="uploadUserId" />
+		<!-- 状态:1上传中 2转码中 3上传成功  4转码失败 5上传失败 （仅文件使用） -->
+		<result column="status" property="status" />
+		<!-- 排序权重（仅目录使用） -->
+		<result column="sort_order" property="sortOrder" />
+		<!-- 创建时间 -->
+		<result column="create_time" property="createTime" />
+		<!-- 更新时间 -->
+		<result column="update_time" property="updateTime" />
+		<!-- 视频时长（秒，仅视频使用） -->
+		<result column="duration" property="duration" />
+		<!-- MIME类型（仅文件使用） -->
+		<result column="mime_type" property="mimeType" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		resource_id,parent_id,node_type,resource_name,resource_type,resource_path,original_name,file_size,file_ext,cover_path,description,upload_user_id,status,sort_order,create_time,update_time,duration,mime_type
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.resourceId!=null and query.resourceId!=''">
+			and resource_id= #{query.resourceId}
+		</if>
+		<if test="query.parentId!=null and query.parentId!=''">
+			and parent_id= #{query.parentId}
+		</if>
+		<if test="query.nodeType!=null">
+			and node_type= #{query.nodeType}
+		</if>
+		<if test="query.resourceName!=null and query.resourceName!=''">
+			and resource_name= #{query.resourceName}
+		</if>
+		<if test="query.resourceType!=null">
+			and resource_type= #{query.resourceType}
+		</if>
+		<if test="query.resourcePath!=null and query.resourcePath!=''">
+			and resource_path= #{query.resourcePath}
+		</if>
+		<if test="query.originalName!=null and query.originalName!=''">
+			and original_name= #{query.originalName}
+		</if>
+		<if test="query.fileSize!=null">
+			and file_size= #{query.fileSize}
+		</if>
+		<if test="query.fileExt!=null and query.fileExt!=''">
+			and file_ext= #{query.fileExt}
+		</if>
+		<if test="query.coverPath!=null and query.coverPath!=''">
+			and cover_path= #{query.coverPath}
+		</if>
+		<if test="query.description!=null and query.description!=''">
+			and description= #{query.description}
+		</if>
+		<if test="query.uploadUserId!=null">
+			and upload_user_id= #{query.uploadUserId}
+		</if>
+		<if test="query.status!=null">
+			and status= #{query.status}
+		</if>
+		<if test="query.sortOrder!=null">
+			and sort_order= #{query.sortOrder}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+		<if test="query.updateTime!=null">
+			and update_time= #{query.updateTime}
+		</if>
+		<if test="query.duration!=null">
+			and duration= #{query.duration}
+		</if>
+		<if test="query.mimeType!=null and query.mimeType!=''">
+			and mime_type= #{query.mimeType}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.resourceIdFuzzy != null and query.resourceIdFuzzy != ''">
+			and resource_id like concat('%',#{query.resourceIdFuzzy},'%')
+		</if>
+		<if test="query.parentIdFuzzy != null and query.parentIdFuzzy != ''">
+			and parent_id like concat('%',#{query.parentIdFuzzy},'%')
+		</if>
+		<if test="query.resourceNameFuzzy != null and query.resourceNameFuzzy != ''">
+			and resource_name like concat('%',#{query.resourceNameFuzzy},'%')
+		</if>
+		<if test="query.resourcePathFuzzy != null and query.resourcePathFuzzy != ''">
+			and resource_path like concat('%',#{query.resourcePathFuzzy},'%')
+		</if>
+		<if test="query.originalNameFuzzy != null and query.originalNameFuzzy != ''">
+			and original_name like concat('%',#{query.originalNameFuzzy},'%')
+		</if>
+		<if test="query.fileExtFuzzy != null and query.fileExtFuzzy != ''">
+			and file_ext like concat('%',#{query.fileExtFuzzy},'%')
+		</if>
+		<if test="query.coverPathFuzzy != null and query.coverPathFuzzy != ''">
+			and cover_path like concat('%',#{query.coverPathFuzzy},'%')
+		</if>
+		<if test="query.descriptionFuzzy != null and query.descriptionFuzzy != ''">
+			and description like concat('%',#{query.descriptionFuzzy},'%')
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.updateTimeStart != null and query.updateTimeStart != ''">
+			<![CDATA[ and update_time >= str_to_date(#{query.updateTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.updateTimeEnd != null and query.updateTimeEnd != ''">
+			<![CDATA[ and update_time < date_sub(str_to_date(#{query.updateTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.mimeTypeFuzzy != null and query.mimeTypeFuzzy != ''">
+			and mime_type like concat('%',#{query.mimeTypeFuzzy},'%')
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from resource_info<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from resource_info<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.ResourceInfo">
+
+			INSERT INTO resource_info 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.resourceId!=null">
+				resource_id,
+			</if>
+			<if test="bean.parentId!=null">
+				parent_id,
+			</if>
+			<if test="bean.nodeType!=null">
+				node_type,
+			</if>
+			<if test="bean.resourceName!=null">
+				resource_name,
+			</if>
+			<if test="bean.resourceType!=null">
+				resource_type,
+			</if>
+			<if test="bean.resourcePath!=null">
+				resource_path,
+			</if>
+			<if test="bean.originalName!=null">
+				original_name,
+			</if>
+			<if test="bean.fileSize!=null">
+				file_size,
+			</if>
+			<if test="bean.fileExt!=null">
+				file_ext,
+			</if>
+			<if test="bean.coverPath!=null">
+				cover_path,
+			</if>
+			<if test="bean.description!=null">
+				description,
+			</if>
+			<if test="bean.uploadUserId!=null">
+				upload_user_id,
+			</if>
+			<if test="bean.status!=null">
+				status,
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+			<if test="bean.duration!=null">
+				duration,
+			</if>
+			<if test="bean.mimeType!=null">
+				mime_type,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.resourceId!=null">
+				#{bean.resourceId},
+			</if>
+			<if test="bean.parentId!=null">
+				#{bean.parentId},
+			</if>
+			<if test="bean.nodeType!=null">
+				#{bean.nodeType},
+			</if>
+			<if test="bean.resourceName!=null">
+				#{bean.resourceName},
+			</if>
+			<if test="bean.resourceType!=null">
+				#{bean.resourceType},
+			</if>
+			<if test="bean.resourcePath!=null">
+				#{bean.resourcePath},
+			</if>
+			<if test="bean.originalName!=null">
+				#{bean.originalName},
+			</if>
+			<if test="bean.fileSize!=null">
+				#{bean.fileSize},
+			</if>
+			<if test="bean.fileExt!=null">
+				#{bean.fileExt},
+			</if>
+			<if test="bean.coverPath!=null">
+				#{bean.coverPath},
+			</if>
+			<if test="bean.description!=null">
+				#{bean.description},
+			</if>
+			<if test="bean.uploadUserId!=null">
+				#{bean.uploadUserId},
+			</if>
+			<if test="bean.status!=null">
+				#{bean.status},
+			</if>
+			<if test="bean.sortOrder!=null">
+				#{bean.sortOrder},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+			<if test="bean.duration!=null">
+				#{bean.duration},
+			</if>
+			<if test="bean.mimeType!=null">
+				#{bean.mimeType},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.ResourceInfo">
+			INSERT INTO resource_info 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.resourceId!=null">
+				resource_id,
+			</if>
+			<if test="bean.parentId!=null">
+				parent_id,
+			</if>
+			<if test="bean.nodeType!=null">
+				node_type,
+			</if>
+			<if test="bean.resourceName!=null">
+				resource_name,
+			</if>
+			<if test="bean.resourceType!=null">
+				resource_type,
+			</if>
+			<if test="bean.resourcePath!=null">
+				resource_path,
+			</if>
+			<if test="bean.originalName!=null">
+				original_name,
+			</if>
+			<if test="bean.fileSize!=null">
+				file_size,
+			</if>
+			<if test="bean.fileExt!=null">
+				file_ext,
+			</if>
+			<if test="bean.coverPath!=null">
+				cover_path,
+			</if>
+			<if test="bean.description!=null">
+				description,
+			</if>
+			<if test="bean.uploadUserId!=null">
+				upload_user_id,
+			</if>
+			<if test="bean.status!=null">
+				status,
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+			<if test="bean.duration!=null">
+				duration,
+			</if>
+			<if test="bean.mimeType!=null">
+				mime_type,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.resourceId!=null">
+				#{bean.resourceId},
+			</if>
+			<if test="bean.parentId!=null">
+				#{bean.parentId},
+			</if>
+			<if test="bean.nodeType!=null">
+				#{bean.nodeType},
+			</if>
+			<if test="bean.resourceName!=null">
+				#{bean.resourceName},
+			</if>
+			<if test="bean.resourceType!=null">
+				#{bean.resourceType},
+			</if>
+			<if test="bean.resourcePath!=null">
+				#{bean.resourcePath},
+			</if>
+			<if test="bean.originalName!=null">
+				#{bean.originalName},
+			</if>
+			<if test="bean.fileSize!=null">
+				#{bean.fileSize},
+			</if>
+			<if test="bean.fileExt!=null">
+				#{bean.fileExt},
+			</if>
+			<if test="bean.coverPath!=null">
+				#{bean.coverPath},
+			</if>
+			<if test="bean.description!=null">
+				#{bean.description},
+			</if>
+			<if test="bean.uploadUserId!=null">
+				#{bean.uploadUserId},
+			</if>
+			<if test="bean.status!=null">
+				#{bean.status},
+			</if>
+			<if test="bean.sortOrder!=null">
+				#{bean.sortOrder},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+			<if test="bean.duration!=null">
+				#{bean.duration},
+			</if>
+			<if test="bean.mimeType!=null">
+				#{bean.mimeType},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.parentId!=null">
+				 parent_id = values(parent_id),
+			</if>
+			<if test="bean.nodeType!=null">
+				 node_type = values(node_type),
+			</if>
+			<if test="bean.resourceName!=null">
+				 resource_name = values(resource_name),
+			</if>
+			<if test="bean.resourceType!=null">
+				 resource_type = values(resource_type),
+			</if>
+			<if test="bean.resourcePath!=null">
+				 resource_path = values(resource_path),
+			</if>
+			<if test="bean.originalName!=null">
+				 original_name = values(original_name),
+			</if>
+			<if test="bean.fileSize!=null">
+				 file_size = values(file_size),
+			</if>
+			<if test="bean.fileExt!=null">
+				 file_ext = values(file_ext),
+			</if>
+			<if test="bean.coverPath!=null">
+				 cover_path = values(cover_path),
+			</if>
+			<if test="bean.description!=null">
+				 description = values(description),
+			</if>
+			<if test="bean.uploadUserId!=null">
+				 upload_user_id = values(upload_user_id),
+			</if>
+			<if test="bean.status!=null">
+				 status = values(status),
+			</if>
+			<if test="bean.sortOrder!=null">
+				 sort_order = values(sort_order),
+			</if>
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+			<if test="bean.updateTime!=null">
+				 update_time = values(update_time),
+			</if>
+			<if test="bean.duration!=null">
+				 duration = values(duration),
+			</if>
+			<if test="bean.mimeType!=null">
+				 mime_type = values(mime_type),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.ResourceInfo" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO resource_info (resource_id,parent_id,node_type,resource_name,resource_type,resource_path,original_name,file_size,file_ext,cover_path,description,upload_user_id,status,sort_order,create_time,update_time,duration,mime_type) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.resourceId},#{item.parentId},#{item.nodeType},#{item.resourceName},#{item.resourceType},#{item.resourcePath},#{item.originalName},#{item.fileSize},#{item.fileExt},#{item.coverPath},#{item.description},#{item.uploadUserId},#{item.status},#{item.sortOrder},#{item.createTime},#{item.updateTime},#{item.duration},#{item.mimeType})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.ResourceInfo" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO resource_info (resource_id,parent_id,node_type,resource_name,resource_type,resource_path,original_name,file_size,file_ext,cover_path,description,upload_user_id,status,sort_order,create_time,update_time,duration,mime_type) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.resourceId},#{item.parentId},#{item.nodeType},#{item.resourceName},#{item.resourceType},#{item.resourcePath},#{item.originalName},#{item.fileSize},#{item.fileExt},#{item.coverPath},#{item.description},#{item.uploadUserId},#{item.status},#{item.sortOrder},#{item.createTime},#{item.updateTime},#{item.duration},#{item.mimeType})
+		</foreach>
+			on DUPLICATE key update
+			resource_id =values(resource_id),parent_id =values(parent_id),node_type =values(node_type),resource_name =values(resource_name),resource_type =values(resource_type),resource_path =values(resource_path),original_name =values(original_name),file_size =values(file_size),file_ext =values(file_ext),cover_path =values(cover_path),description =values(description),upload_user_id =values(upload_user_id),status =values(status),sort_order =values(sort_order),create_time =values(create_time),update_time =values(update_time),duration =values(duration),mime_type =values(mime_type)
+	</insert>
+
+			<!--通过ResourceId查询-->
+	<select id="selectByResourceId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from resource_info where resource_id =#{resourceId} 
+	</select>
+
+			<!--通过ResourceId删除-->
+	<delete id="deleteByResourceId">
+		delete from resource_info where resource_id =#{resourceId} 
+	</delete>
+
+			<!--通过ResourceId修改-->
+	<update id="updateByResourceId" parameterType="com.smart.campus.entity.po.ResourceInfo">
+		update resource_info
+		<set>
+			<if test="bean.resourceId!=null">
+				resource_id=#{bean.resourceId},
+			</if>
+			<if test="bean.parentId!=null">
+				parent_id=#{bean.parentId},
+			</if>
+			<if test="bean.nodeType!=null">
+				node_type=#{bean.nodeType},
+			</if>
+			<if test="bean.resourceName!=null">
+				resource_name=#{bean.resourceName},
+			</if>
+			<if test="bean.resourceType!=null">
+				resource_type=#{bean.resourceType},
+			</if>
+			<if test="bean.resourcePath!=null">
+				resource_path=#{bean.resourcePath},
+			</if>
+			<if test="bean.originalName!=null">
+				original_name=#{bean.originalName},
+			</if>
+			<if test="bean.fileSize!=null">
+				file_size=#{bean.fileSize},
+			</if>
+			<if test="bean.fileExt!=null">
+				file_ext=#{bean.fileExt},
+			</if>
+			<if test="bean.coverPath!=null">
+				cover_path=#{bean.coverPath},
+			</if>
+			<if test="bean.description!=null">
+				description=#{bean.description},
+			</if>
+			<if test="bean.uploadUserId!=null">
+				upload_user_id=#{bean.uploadUserId},
+			</if>
+			<if test="bean.status!=null">
+				status=#{bean.status},
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order=#{bean.sortOrder},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+			<if test="bean.duration!=null">
+				duration=#{bean.duration},
+			</if>
+			<if test="bean.mimeType!=null">
+				mime_type=#{bean.mimeType},
+			</if>
+		</set>
+		 where resource_id =#{resourceId} 
+	</update>
+
+</mapper>
