@@ -4,12 +4,23 @@ import { ElMessage } from 'element-plus'
 
 import BaseDialog from '@/components/BaseDialog.vue'
 
-// 新建目录弹窗（静态模拟：仅向上抛出目录信息，由列表页维护树结构）
+// 新建 / 编辑目录弹窗：向上抛出目录信息，由列表页调用后端接口并刷新目录树
 const props = defineProps({
   modelValue: {
     type: Boolean,
     default: false
   },
+  // 弹窗模式：create / edit
+  mode: {
+    type: String,
+    default: 'create'
+  },
+  // 编辑时的目录数据（含上级目录 parentId）
+  row: {
+    type: Object,
+    default: null
+  },
+
   // 可选的上级目录（不含根节点，不选则创建在根目录）
   directories: {
     type: Array,
@@ -24,20 +35,24 @@ const dialogVisible = computed({
   set: (val) => emit('update:modelValue', val)
 })
 
+const isEdit = computed(() => props.mode === 'edit')
+
+const dialogTitle = computed(() => (isEdit.value ? '编辑目录' : '新建目录'))
+
 const treeProps = {
-  label: 'directoryName',
-  value: 'directoryId',
+  label: 'resourceName',
+  value: 'resourceId',
   children: 'children'
 }
 
 const formRef = ref(null)
 const form = reactive({
-  directoryName: '',
+  resourceName: '',
   parentId: ''
 })
 
 const rules = {
-  directoryName: [{ required: true, message: '请输入目录名称', trigger: 'blur' }]
+  resourceName: [{ required: true, message: '请输入目录名称', trigger: 'blur' }]
 }
 
 watch(
@@ -45,26 +60,27 @@ watch(
   (visible) => {
     if (!visible) return
     formRef.value?.clearValidate()
-    form.directoryName = ''
-    form.parentId = ''
+    form.resourceName = isEdit.value ? props.row?.resourceName || '' : ''
+    form.parentId = isEdit.value ? props.row?.parentId || '' : ''
   }
 )
 
 async function handleSubmit() {
   await formRef.value.validate()
   emit('success', {
-    directoryName: form.directoryName.trim(),
-    parentId: form.parentId
+    ...(isEdit.value ? { resourceId: props.row.resourceId } : {}),
+    resourceName: form.resourceName.trim(),
+    parentId: form.parentId || '0'
   })
 }
 </script>
 
 <template>
-  <BaseDialog v-model="dialogVisible" title="新建目录" width="460px">
+  <BaseDialog v-model="dialogVisible" :title="dialogTitle" width="460px">
     <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
-      <el-form-item label="目录名称" prop="directoryName">
+      <el-form-item label="目录名称" prop="resourceName">
         <el-input
-          v-model="form.directoryName"
+          v-model="form.resourceName"
           maxlength="50"
           show-word-limit
           placeholder="请输入目录名称"
@@ -75,11 +91,11 @@ async function handleSubmit() {
           v-model="form.parentId"
           :data="directories"
           :props="treeProps"
-          node-key="directoryId"
+          node-key="resourceId"
           default-expand-all
           :render-after-expand="false"
           clearable
-          placeholder="不选则创建在根目录"
+          :placeholder="isEdit ? '不选则位于根目录' : '不选则创建在根目录'"
         />
       </el-form-item>
     </el-form>

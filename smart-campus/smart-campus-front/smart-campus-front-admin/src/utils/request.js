@@ -33,6 +33,10 @@ request.interceptors.request.use((config) => {
 // 响应拦截器：解包统一响应 ResponseVo，code === 200 时直接返回业务数据
 request.interceptors.response.use(
   (response) => {
+    // 文件下载等二进制响应不做统一解包，交由调用方处理
+    if (response.config.responseType === 'blob') {
+      return response
+    }
     const res = response.data
     if (res.code === 200) {
       return res.data

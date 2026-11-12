@@ -1,4 +1,14 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(grep -rni \"MultipartFile\\\\|minio\\\\|oss\\\\|upload\\\\|resource/temp\\\\|file-dir\\\\|ffmpeg\\\\|session\" --include=*.java --include=*.yml --include=*.xml smart-campus-*/src)",
+      "Bash(grep -rni \"permission\\\\|PreAuthorize\\\\|CheckPermission\\\\|@interface\\\\|Require\" --include=*.java smart-campus-*/src)",
+      "Bash(ls smart-campus-java/*.md)",
+      "Bash(sed -n '1,120p' smart-campus-admin/src/main/java/com/smart/campus/admin/controller/TeacherInfoController.java)",
+      "Bash(sed -n '1,140p' smart-campus-admin/src/main/java/com/smart/campus/admin/biz/TeacherAdminBiz.java)",
+      "Bash(sed -n '1,80p' smart-campus-common/src/main/java/com/smart/campus/entity/po/Teacher.java)"
+    ]
+  },
   "customSkills": [
     ".claude/skills/java-module.md",
     ".claude/skills/vue-admin-page.md",

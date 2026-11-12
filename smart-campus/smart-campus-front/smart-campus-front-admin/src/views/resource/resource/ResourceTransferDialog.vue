@@ -3,7 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 
 import BaseDialog from '@/components/BaseDialog.vue'
 
-// 转移文件弹窗（静态模拟：仅向上抛出目标目录，由列表页批量更新目录）
+// 转移文件弹窗：向上抛出目标目录，由列表页调用转移接口
 const props = defineProps({
   modelValue: {
     type: Boolean,
@@ -29,18 +29,18 @@ const dialogVisible = computed({
 })
 
 const treeProps = {
-  label: 'directoryName',
-  value: 'directoryId',
+  label: 'resourceName',
+  value: 'resourceId',
   children: 'children'
 }
 
 const formRef = ref(null)
 const form = reactive({
-  targetDirectoryId: ''
+  targetParentId: ''
 })
 
 const rules = {
-  targetDirectoryId: [{ required: true, message: '请选择目标目录', trigger: 'change' }]
+  targetParentId: [{ required: true, message: '请选择目标目录', trigger: 'change' }]
 }
 
 watch(
@@ -48,13 +48,13 @@ watch(
   (visible) => {
     if (!visible) return
     formRef.value?.clearValidate()
-    form.targetDirectoryId = ''
+    form.targetParentId = ''
   }
 )
 
 async function handleSubmit() {
   await formRef.value.validate()
-  emit('success', form.targetDirectoryId)
+  emit('success', form.targetParentId)
 }
 </script>
 
@@ -64,12 +64,12 @@ async function handleSubmit() {
       已选择 <strong>{{ count }}</strong> 个文件，请选择目标目录。
     </div>
     <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
-      <el-form-item label="目标目录" prop="targetDirectoryId">
+      <el-form-item label="目标目录" prop="targetParentId">
         <el-tree-select
-          v-model="form.targetDirectoryId"
+          v-model="form.targetParentId"
           :data="directories"
           :props="treeProps"
-          node-key="directoryId"
+          node-key="resourceId"
           default-expand-all
           :render-after-expand="false"
           placeholder="请选择目标目录"

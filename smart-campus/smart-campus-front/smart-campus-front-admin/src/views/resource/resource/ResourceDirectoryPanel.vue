@@ -1,19 +1,14 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { folderIcon } from './resourceIcons'
 
-// 资源目录树面板：展示完整目录结构，按目录统计资源数量
-const ROOT_DIRECTORY_ID = 'root'
+// 资源目录树面板：展示完整目录结构，文件数量由后端统计后返回
+const ROOT_DIRECTORY_ID = '0'
 
 const props = defineProps({
   // 完整目录树（含虚拟根节点）
   directories: {
-    type: Array,
-    default: () => []
-  },
-  // 当前资源列表，用于计算各目录资源数量
-  resources: {
     type: Array,
     default: () => []
   },
@@ -24,14 +19,17 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['select'])
+const emit = defineEmits(['select', 'edit', 'delete'])
 
 const treeRef = ref(null)
 
 const treeProps = {
   children: 'children',
-  label: 'directoryName'
+  label: 'resourceName'
 }
+
+// 根节点文件总数
+const totalCount = computed(() => props.directories[0]?.fileCount || 0)
 
 watch(
   () => props.selectedId,
@@ -41,10 +39,7 @@ watch(
 )
 
 function directoryCount(node) {
-  if (node.directoryId === ROOT_DIRECTORY_ID) {
-    return props.resources.length
-  }
-  return props.resources.filter((item) => item.directoryId === node.directoryId).length
+  return node.fileCount || 0
 }
 
 function handleNodeClick(data) {
@@ -60,14 +55,14 @@ defineExpose({
   <div class="card directory-card">
     <div class="directory-header">
       <span class="directory-title">资源目录</span>
-      <span class="directory-total">共 {{ resources.length }} 个资源</span>
+      <span class="directory-total">共 {{ totalCount }} 个资源</span>
     </div>
     <div class="directory-tree">
       <el-tree
         ref="treeRef"
         :data="directories"
         :props="treeProps"
-        node-key="directoryId"
+        node-key="resourceId"
         default-expand-all
         :expand-on-click-node="false"
         highlight-current
@@ -76,10 +71,18 @@ defineExpose({
         <template #default="{ data }">
           <span class="tree-node">
             <img class="tree-node-icon" :src="folderIcon" alt="" />
-            <span class="tree-node-label" :title="data.directoryName">
-              {{ data.directoryName }}
+            <span class="tree-node-label" :title="data.resourceName">
+              {{ data.resourceName }}
             </span>
             <span class="tree-node-count">{{ directoryCount(data) }}</span>
+            <span v-if="data.resourceId !== ROOT_DIRECTORY_ID" class="tree-node-actions">
+              <el-button link type="primary" @click.stop="emit('edit', data)">
+                <el-icon><EditPen /></el-icon>
+              </el-button>
+              <el-button link type="danger" @click.stop="emit('delete', data)">
+                <el-icon><Delete /></el-icon>
+              </el-button>
+            </span>
           </span>
         </template>
       </el-tree>
@@ -161,6 +164,33 @@ defineExpose({
         flex-shrink: 0;
         font-size: 12px;
         color: var(--color-text-placeholder);
+      }
+
+      .tree-node-actions {
+        display: none;
+        align-items: center;
+        flex-shrink: 0;
+
+        .el-button {
+          margin-left: 0;
+          padding: 0;
+          height: auto;
+          font-size: 14px;
+        }
+
+        .el-button + .el-button {
+          margin-left: 6px;
+        }
+      }
+
+      &:hover {
+        .tree-node-count {
+          display: none;
+        }
+
+        .tree-node-actions {
+          display: inline-flex;
+        }
       }
     }
   }

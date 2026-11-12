@@ -3,6 +3,7 @@ import com.smart.campus.entity.po.ResourceInfo;
 import com.smart.campus.entity.query.ResourceInfoQuery;
 import com.smart.campus.entity.vo.PaginationResultVo;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @Description: 资源信息表（目录+文件统一存储）
@@ -55,5 +56,24 @@ public interface ResourceInfoService {
 	*/
 	Integer deleteByResourceId(String resourceId);
 
+	/**
+	 * 按父节点集合批量更新父节点（限定节点类型）
+	*/
+	Integer updateParentIdByParentIds(String newParentId, List<String> parentIds, Integer nodeType);
+
+	/**
+	 * 按资源ID集合批量更新父节点（限定节点类型）
+	*/
+	Integer updateParentIdByResourceIds(String newParentId, List<String> resourceIds, Integer nodeType);
+
+	/**
+	 * 按资源ID集合批量删除
+	*/
+	Integer deleteByResourceIds(List<String> resourceIds);
+
+	/**
+	 * 统计每个父节点下的文件数量
+	*/
+	List<Map<String, Object>> findFileCountGroupByParent();
 
 }

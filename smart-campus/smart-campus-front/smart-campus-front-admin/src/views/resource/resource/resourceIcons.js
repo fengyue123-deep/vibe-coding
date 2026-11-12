@@ -51,10 +51,12 @@ const EXTENSION_ICON_MAP = {
 }
 
 const TYPE_ICON_MAP = {
+  // 1视频 2图片 3文档 4压缩包 5其他
   1: videoIcon,
   2: otherIcon,
-  3: videoIcon,
-  4: otherIcon
+  3: otherIcon,
+  4: zipIcon,
+  5: otherIcon
 }
 
 export function getResourceIcon(row) {

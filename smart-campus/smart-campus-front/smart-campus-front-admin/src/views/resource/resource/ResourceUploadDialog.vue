@@ -3,9 +3,9 @@ import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 
 import BaseDialog from '@/components/BaseDialog.vue'
-import { RESOURCE_TYPE_OPTIONS } from './mockData'
+import { RESOURCE_TYPE_OPTIONS } from './resourceMeta'
 
-// 上传资源弹窗（静态模拟：选文件后由列表页生成资源记录，不发起真实上传）
+// 上传资源弹窗：向上抛出原始文件与目标目录，由列表页调用上传接口
 const props = defineProps({
   modelValue: {
     type: Boolean,
@@ -31,20 +31,20 @@ const dialogVisible = computed({
 })
 
 const treeProps = {
-  label: 'directoryName',
-  value: 'directoryId',
+  label: 'resourceName',
+  value: 'resourceId',
   children: 'children'
 }
 
 const formRef = ref(null)
 const fileList = ref([])
 const form = reactive({
-  directoryId: '',
+  parentId: '',
   resourceType: 1
 })
 
 const rules = {
-  directoryId: [{ required: true, message: '请选择上传目录', trigger: 'change' }],
+  parentId: [{ required: true, message: '请选择上传目录', trigger: 'change' }],
   resourceType: [{ required: true, message: '请选择资源类型', trigger: 'change' }]
 }
 
@@ -55,7 +55,7 @@ watch(
     formRef.value?.clearValidate()
     fileList.value = []
     form.resourceType = 1
-    form.directoryId = props.defaultDirectoryId
+    form.parentId = props.defaultDirectoryId
   }
 )
 
@@ -70,12 +70,9 @@ async function handleSubmit() {
     return
   }
   emit('success', {
-    directoryId: form.directoryId,
+    parentId: form.parentId,
     resourceType: form.resourceType,
-    files: fileList.value.map((file) => ({
-      name: file.name,
-      size: file.size || 0
-    }))
+    files: fileList.value.map((file) => file.raw).filter(Boolean)
   })
 }
 </script>
@@ -93,12 +90,12 @@ async function handleSubmit() {
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="上传目录" prop="directoryId">
+      <el-form-item label="上传目录" prop="parentId">
         <el-tree-select
-          v-model="form.directoryId"
+          v-model="form.parentId"
           :data="directories"
           :props="treeProps"
-          node-key="directoryId"
+          node-key="resourceId"
           default-expand-all
           :render-after-expand="false"
           placeholder="请选择上传目录"
@@ -117,7 +114,7 @@ async function handleSubmit() {
           <el-icon class="el-icon--upload"><UploadFilled /></el-icon>
           <div class="el-upload__text">将文件拖到此处，或<em>点击选择</em></div>
           <template #tip>
-            <div class="el-upload__tip">支持视频、文档、音频、图片，单次最多 20 个文件</div>
+            <div class="el-upload__tip">支持视频、图片、文档、压缩包等，单次最多 20 个文件</div>
           </template>
         </el-upload>
       </el-form-item>

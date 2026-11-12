@@ -112,6 +112,12 @@
 		<if test="query.parentIdFuzzy != null and query.parentIdFuzzy != ''">
 			and parent_id like concat('%',#{query.parentIdFuzzy},'%')
 		</if>
+		<if test="query.parentIdList != null and query.parentIdList.size() > 0">
+			and parent_id in
+			<foreach collection="query.parentIdList" item="parentId" open="(" separator="," close=")">
+				#{parentId}
+			</foreach>
+		</if>
 		<if test="query.resourceNameFuzzy != null and query.resourceNameFuzzy != ''">
 			and resource_name like concat('%',#{query.resourceNameFuzzy},'%')
 		</if>
@@ -538,7 +544,47 @@
 				mime_type=#{bean.mimeType},
 			</if>
 		</set>
-		 where resource_id =#{resourceId} 
+		 where resource_id =#{resourceId}
 	</update>
+
+			<!--按父节点集合批量更新父节点-->
+	<update id="updateParentIdByParentIds">
+		update resource_info set parent_id = #{newParentId}, update_time = now()
+		where parent_id in
+		<foreach collection="parentIds" item="parentId" open="(" separator="," close=")">
+			#{parentId}
+		</foreach>
+		<if test="nodeType != null">
+			and node_type = #{nodeType}
+		</if>
+	</update>
+
+			<!--按资源ID集合批量更新父节点-->
+	<update id="updateParentIdByResourceIds">
+		update resource_info set parent_id = #{newParentId}, update_time = now()
+		where resource_id in
+		<foreach collection="resourceIds" item="resourceId" open="(" separator="," close=")">
+			#{resourceId}
+		</foreach>
+		<if test="nodeType != null">
+			and node_type = #{nodeType}
+		</if>
+	</update>
+
+			<!--按资源ID集合批量删除-->
+	<delete id="deleteByResourceIds">
+		delete from resource_info where resource_id in
+		<foreach collection="resourceIds" item="resourceId" open="(" separator="," close=")">
+			#{resourceId}
+		</foreach>
+	</delete>
+
+			<!--统计每个父节点下的文件数量-->
+	<select id="selectFileCountGroupByParent" resultType="java.util.Map">
+		select parent_id as parentId, count(1) as total
+		from resource_info
+		where node_type = 2
+		group by parent_id
+	</select>
 
 </mapper>

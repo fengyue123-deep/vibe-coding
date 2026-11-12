@@ -1,6 +1,7 @@
 package com.smart.campus.entity.query;
 
 import java.util.Date;
+import java.util.List;
 
 /**
  * @Description: 资源信息表（目录+文件统一存储）查询对象
@@ -23,6 +24,12 @@ public class ResourceInfoQuery extends BaseParam {
 	private String parentId;
 
 	private String parentIdFuzzy;
+
+	/**
+	 * 父节点ID集合（用于按目录子树批量过滤文件）
+	*/
+
+	private List<String> parentIdList;
 
 	/**
 	 * 节点类型:1目录 2文件
@@ -301,6 +308,14 @@ public class ResourceInfoQuery extends BaseParam {
 
 	public String getParentIdFuzzy() {
 		return parentIdFuzzy;
+	}
+
+	public void setParentIdList(List<String> parentIdList) {
+		this.parentIdList = parentIdList;
+	}
+
+	public List<String> getParentIdList() {
+		return parentIdList;
 	}
 
 	public void setResourceNameFuzzy(String resourceNameFuzzy) {

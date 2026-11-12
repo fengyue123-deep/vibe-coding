@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import com.smart.campus.mapper.ResourceInfoMapper;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @Description: 资源信息表（目录+文件统一存储）
@@ -95,5 +96,41 @@ public class ResourceInfoServiceImpl implements ResourceInfoService {
 		return this.resourceInfoMapper.deleteByResourceId(resourceId);
 	}
 
+	/**
+	 * 按父节点集合批量更新父节点（限定节点类型）
+	*/
+	public Integer updateParentIdByParentIds(String newParentId, List<String> parentIds, Integer nodeType){
+		if (parentIds == null || parentIds.isEmpty()){
+			return 0;
+		}
+		return this.resourceInfoMapper.updateParentIdByParentIds(newParentId, parentIds, nodeType);
+	}
+
+	/**
+	 * 按资源ID集合批量更新父节点（限定节点类型）
+	*/
+	public Integer updateParentIdByResourceIds(String newParentId, List<String> resourceIds, Integer nodeType){
+		if (resourceIds == null || resourceIds.isEmpty()){
+			return 0;
+		}
+		return this.resourceInfoMapper.updateParentIdByResourceIds(newParentId, resourceIds, nodeType);
+	}
+
+	/**
+	 * 按资源ID集合批量删除
+	*/
+	public Integer deleteByResourceIds(List<String> resourceIds){
+		if (resourceIds == null || resourceIds.isEmpty()){
+			return 0;
+		}
+		return this.resourceInfoMapper.deleteByResourceIds(resourceIds);
+	}
+
+	/**
+	 * 统计每个父节点下的文件数量
+	*/
+	public List<Map<String, Object>> findFileCountGroupByParent(){
+		return this.resourceInfoMapper.selectFileCountGroupByParent();
+	}
 
 }

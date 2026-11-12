@@ -5,10 +5,10 @@ import BaseDataTable from '@/components/BaseDataTable.vue'
 import {
   formatFileSize,
   formatMediaInfo,
-  processStatusMeta,
+  resourceStatusMeta,
   resourceTypeLabel,
   RESOURCE_TYPE_TAG
-} from './mockData'
+} from './resourceMeta'
 import { getResourceIcon } from './resourceIcons'
 
 defineProps({
@@ -22,32 +22,42 @@ defineProps({
       pageTotal: 0,
       list: []
     })
+  },
+  loading: {
+    type: Boolean,
+    default: false
   }
 })
 
-const emit = defineEmits(['page-change', 'selection-change', 'view', 'edit', 'delete'])
+const emit = defineEmits(['page-change', 'selection-change', 'view', 'edit', 'download', 'delete'])
 
 const tableRef = ref(null)
 
 const columns = [
-  { prop: 'resourceName', label: '资源名称', minWidth: 260, slot: 'name' },
-  { prop: 'resourceType', label: '类型', width: 90, align: 'center', slot: 'type' },
+  { prop: 'resourceName', label: '资源名称', minWidth: 320, slot: 'name' },
+  { prop: 'resourceType', label: '类型', minWidth: 100, align: 'center', slot: 'type' },
   {
     prop: 'fileSize',
     label: '大小',
-    width: 100,
+    minWidth: 110,
     formatter: (row) => formatFileSize(row.fileSize)
   },
   {
-    prop: 'mediaInfo',
-    label: '时长 / 页数',
-    width: 110,
+    prop: 'duration',
+    label: '时长',
+    minWidth: 120,
     formatter: (row) => formatMediaInfo(row)
   },
-  { prop: 'processStatus', label: '处理状态', width: 100, align: 'center', slot: 'processStatus' },
-  { prop: 'uploaderName', label: '上传人', width: 100 },
-  { prop: 'createTime', label: '上传时间', width: 170 },
-  { prop: 'operation', label: '操作', width: 180, slot: 'operation', fixed: 'right' }
+  {
+    prop: 'status',
+    label: '处理状态',
+    minWidth: 110,
+    align: 'center',
+    slot: 'status'
+  },
+  { prop: 'uploaderName', label: '上传人', minWidth: 110 },
+  { prop: 'createTime', label: '上传时间', minWidth: 170 },
+  { prop: 'operation', label: '操作', width: 200, slot: 'operation', fixed: 'right' }
 ]
 
 function handlePageChange(payload) {
@@ -68,6 +78,7 @@ defineExpose({
     ref="tableRef"
     :columns="columns"
     :data="data"
+    :loading="loading"
     row-key="resourceId"
     @page-change="handlePageChange"
     @selection-change="handleSelectionChange"
@@ -85,14 +96,15 @@ defineExpose({
         {{ resourceTypeLabel(row.resourceType) }}
       </el-tag>
     </template>
-    <template #processStatus="{ row }">
-      <el-tag :type="processStatusMeta(row.processStatus).type" effect="light" size="small">
-        {{ processStatusMeta(row.processStatus).label }}
+    <template #status="{ row }">
+      <el-tag :type="resourceStatusMeta(row.status).type" effect="light" size="small">
+        {{ resourceStatusMeta(row.status).label }}
       </el-tag>
     </template>
     <template #operation="{ row }">
       <el-button link type="primary" @click="emit('view', row)">查看</el-button>
       <el-button link type="primary" @click="emit('edit', row)">编辑</el-button>
+      <el-button link type="primary" @click="emit('download', row)">下载</el-button>
       <el-button link type="danger" @click="emit('delete', row)">删除</el-button>
     </template>
   </BaseDataTable>
