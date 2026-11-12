@@ -72,6 +72,7 @@ async function handleSubmit() {
           node-key="resourceId"
           default-expand-all
           :render-after-expand="false"
+          check-strictly
           placeholder="请选择目标目录"
         />
       </el-form-item>

@@ -94,6 +94,7 @@ async function handleSubmit() {
           node-key="resourceId"
           default-expand-all
           :render-after-expand="false"
+          check-strictly
           clearable
           :placeholder="isEdit ? '不选则位于根目录' : '不选则创建在根目录'"
         />
