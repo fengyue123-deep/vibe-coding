@@ -587,4 +587,19 @@
 		group by parent_id
 	</select>
 
+			<!--批量更新目录排序-->
+	<update id="updateSortBatch" parameterType="java.util.List">
+		update resource_info set sort_order = case resource_id
+		<foreach collection="list" item="item">
+			when #{item.resourceId} then #{item.sortOrder}
+		</foreach>
+		end,
+		update_time = now()
+		where resource_id in
+		<foreach collection="list" item="item" open="(" separator="," close=")">
+			#{item.resourceId}
+		</foreach>
+		and node_type = 1
+	</update>
+
 </mapper>

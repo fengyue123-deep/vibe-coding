@@ -51,4 +51,9 @@ public interface ResourceInfoMapper<T, P> extends BaseMapper<T, P>{
 	*/
 	List<Map<String, Object>> selectFileCountGroupByParent();
 
+	/**
+	 * 批量更新目录排序（按传入顺序从 1 递增重写 sort_order）
+	*/
+	Integer updateSortBatch(@Param("list")List<T> list);
+
 }

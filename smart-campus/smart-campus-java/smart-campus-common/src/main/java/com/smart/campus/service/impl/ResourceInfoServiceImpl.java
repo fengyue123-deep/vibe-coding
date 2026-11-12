@@ -133,4 +133,14 @@ public class ResourceInfoServiceImpl implements ResourceInfoService {
 		return this.resourceInfoMapper.selectFileCountGroupByParent();
 	}
 
+	/**
+	 * 批量更新目录排序
+	*/
+	public Integer updateSortBatch(List<ResourceInfo> listBean){
+		if (listBean == null || listBean.isEmpty()){
+			return 0;
+		}
+		return this.resourceInfoMapper.updateSortBatch(listBean);
+	}
+
 }

@@ -76,4 +76,9 @@ public interface ResourceInfoService {
 	*/
 	List<Map<String, Object>> findFileCountGroupByParent();
 
+	/**
+	 * 批量更新目录排序
+	*/
+	Integer updateSortBatch(List<ResourceInfo> listBean);
+
 }

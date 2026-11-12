@@ -19,7 +19,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['select', 'edit', 'delete'])
+const emit = defineEmits(['select', 'edit', 'delete', 'sort'])
 
 const treeRef = ref(null)
 
@@ -46,6 +46,31 @@ function handleNodeClick(data) {
   emit('select', data)
 }
 
+// 虚拟根节点不可拖拽
+function allowDrag(node) {
+  return node.data.resourceId !== ROOT_DIRECTORY_ID
+}
+
+// 仅允许同一上级目录下的相邻位置排序，禁止拖入其他目录（跨级）
+function allowDrop(draggingNode, dropNode, type) {
+  if (type === 'inner') {
+    return false
+  }
+  return draggingNode.parent === dropNode.parent
+}
+
+// 拖拽结束后上报新的同级顺序，由列表页持久化
+function handleNodeDrop(draggingNode, dropNode) {
+  const parentNode = dropNode.parent
+  const parentId = parentNode && parentNode.level > 0
+    ? parentNode.data.resourceId
+    : ROOT_DIRECTORY_ID
+  const resourceIds = (parentNode?.childNodes || [])
+    .map((node) => node.data.resourceId)
+    .filter((resourceId) => resourceId !== ROOT_DIRECTORY_ID)
+  emit('sort', { parentId, resourceIds })
+}
+
 defineExpose({
   setCurrentKey: (key) => treeRef.value?.setCurrentKey(key)
 })
@@ -66,7 +91,11 @@ defineExpose({
         default-expand-all
         :expand-on-click-node="false"
         highlight-current
+        draggable
+        :allow-drag="allowDrag"
+        :allow-drop="allowDrop"
         @node-click="handleNodeClick"
+        @node-drop="handleNodeDrop"
       >
         <template #default="{ data }">
           <span class="tree-node">

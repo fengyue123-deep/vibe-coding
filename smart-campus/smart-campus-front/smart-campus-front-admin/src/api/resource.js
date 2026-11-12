@@ -37,6 +37,15 @@ export function updateDirectory(data) {
   })
 }
 
+// 目录同级排序（仅支持同一上级目录下的目录重新排序）
+export function saveDirectorySort(parentId, resourceIds) {
+  return request({
+    url: '/resourceInfo/saveDirectorySort',
+    method: 'post',
+    data: { parentId, resourceIds }
+  })
+}
+
 // 删除目录（目录及其子目录下的文件上移）
 export function deleteDirectory(resourceId) {
   return request({

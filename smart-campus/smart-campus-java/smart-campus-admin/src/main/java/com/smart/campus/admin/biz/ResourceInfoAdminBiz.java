@@ -3,6 +3,7 @@ package com.smart.campus.admin.biz;
 import com.smart.campus.admin.context.AdminLoginContext;
 import com.smart.campus.admin.entity.dto.ResourceDirectorySaveDTO;
 import com.smart.campus.admin.entity.dto.ResourceFileUpdateDTO;
+import com.smart.campus.admin.entity.dto.ResourceSortDTO;
 import com.smart.campus.admin.entity.dto.ResourceTransferDTO;
 import com.smart.campus.admin.entity.vo.ResourceDirectoryVO;
 import com.smart.campus.admin.entity.vo.ResourceDownloadVO;
@@ -248,6 +249,36 @@ public class ResourceInfoAdminBiz {
         // 仅移动文件（node_type=2），目录在下一步整体删除
         resourceInfoService.updateParentIdByParentIds(targetParentId, new ArrayList<>(subtreeIds), NODE_FILE);
         resourceInfoService.deleteByResourceIds(new ArrayList<>(subtreeIds));
+    }
+
+    /**
+     * 目录同级排序：仅允许同一上级目录下的目录重新排序
+     */
+    public void saveDirectorySort(ResourceSortDTO dto) throws BusinessException {
+        String parentId = normalizeParentId(dto.getParentId());
+        requireDirectory(parentId);
+        // 校验传入的目录均属于该上级目录，防止跨级排序
+        Set<String> siblingIds = loadAllDirectories().stream()
+                .filter(item -> parentId.equals(normalizeParentId(item.getParentId())))
+                .map(ResourceInfo::getResourceId)
+                .collect(Collectors.toSet());
+        for (String resourceId : dto.getResourceIds()) {
+            if (!siblingIds.contains(resourceId)) {
+                throw new BusinessException(ResponseCodeEnum.CODE_600.getCode(), "仅支持同级目录排序");
+            }
+        }
+
+        Date now = new Date();
+        List<ResourceInfo> beans = new ArrayList<>(dto.getResourceIds().size());
+        int sort = 1;
+        for (String resourceId : dto.getResourceIds()) {
+            ResourceInfo bean = new ResourceInfo();
+            bean.setResourceId(resourceId);
+            bean.setSortOrder(sort++);
+            bean.setUpdateTime(now);
+            beans.add(bean);
+        }
+        resourceInfoService.updateSortBatch(beans);
     }
 
     /**

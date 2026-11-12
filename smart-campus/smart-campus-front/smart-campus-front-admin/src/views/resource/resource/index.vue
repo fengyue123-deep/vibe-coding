@@ -17,6 +17,7 @@ import {
   loadDirectoryTree,
   loadResourceList,
   reuploadResource,
+  saveDirectorySort,
   transferResources,
   updateDirectory,
   updateResource,
@@ -217,6 +218,18 @@ async function handleDirectorySuccess(payload) {
   nextTick(() => directoryPanelRef.value?.setCurrentKey(selectedDirectoryId.value))
 }
 
+// 目录同级拖拽排序：持久化后重新加载目录树
+async function handleDirectorySort({ parentId, resourceIds }) {
+  if (!resourceIds.length) return
+  try {
+    await saveDirectorySort(parentId, resourceIds)
+  } catch (e) {
+    // 接口异常已由请求拦截器提示，下面重新加载以恢复服务端顺序
+  }
+  await loadTree()
+  nextTick(() => directoryPanelRef.value?.setCurrentKey(selectedDirectoryId.value))
+}
+
 async function handleDirectoryDelete(node) {
   const root = directoryData.value[0]
   const path = findDirectoryPath(root, node.resourceId)
@@ -373,6 +386,7 @@ onMounted(async () => {
       @select="handleDirectorySelect"
       @edit="openDirectoryEdit"
       @delete="handleDirectoryDelete"
+      @sort="handleDirectorySort"
     />
 
     <!-- 右侧：搜索 + 文件列表 -->

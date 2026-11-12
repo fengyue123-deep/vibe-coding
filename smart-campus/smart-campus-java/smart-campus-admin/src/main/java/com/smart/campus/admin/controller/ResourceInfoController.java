@@ -4,6 +4,7 @@ import com.smart.campus.admin.biz.ResourceInfoAdminBiz;
 import com.smart.campus.admin.entity.dto.ResourceDeleteDTO;
 import com.smart.campus.admin.entity.dto.ResourceDirectorySaveDTO;
 import com.smart.campus.admin.entity.dto.ResourceFileUpdateDTO;
+import com.smart.campus.admin.entity.dto.ResourceSortDTO;
 import com.smart.campus.admin.entity.dto.ResourceTransferDTO;
 import com.smart.campus.admin.entity.vo.ResourceDirectoryVO;
 import com.smart.campus.admin.entity.vo.ResourceDownloadVO;
@@ -74,6 +75,15 @@ public class ResourceInfoController extends ABaseController {
     @PostMapping("updateDirectory")
     public ResponseVo<Void> updateDirectory(@RequestBody @Valid ResourceDirectorySaveDTO bean) throws BusinessException {
         resourceInfoAdminBiz.updateDirectory(bean);
+        return getSuccessResponseVo(null);
+    }
+
+    /**
+     * 目录同级排序
+     */
+    @PostMapping("saveDirectorySort")
+    public ResponseVo<Void> saveDirectorySort(@RequestBody @Valid ResourceSortDTO bean) throws BusinessException {
+        resourceInfoAdminBiz.saveDirectorySort(bean);
         return getSuccessResponseVo(null);
     }
 
