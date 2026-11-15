@@ -8,9 +8,12 @@ import ResourceFileTable from './ResourceFileTable.vue'
 import ResourceFormDialog from './ResourceFormDialog.vue'
 import ResourceTransferDialog from './ResourceTransferDialog.vue'
 import ResourceUploadDialog from './ResourceUploadDialog.vue'
+import ResourceUploadPanel from './ResourceUploadPanel.vue'
 import { RESOURCE_TYPE_OPTIONS } from './resourceMeta'
+import { useResourceUpload } from './useResourceUpload'
 import {
   addDirectory,
+  createUploadTasks,
   deleteDirectory,
   deleteResource,
   downloadResource,
@@ -20,8 +23,7 @@ import {
   saveDirectorySort,
   transferResources,
   updateDirectory,
-  updateResource,
-  uploadResources
+  updateResource
 } from '@/api/resource'
 
 const ROOT_DIRECTORY_ID = '0'
@@ -286,8 +288,28 @@ const uploadDialogVisible = ref(false)
 
 const uploadDefaultDirectoryId = computed(() => selectedDirectoryId.value)
 
+// 上传任务进度：由组合式函数控制分片与并发，单个文件处理完成后刷新列表
+const {
+  tasks: uploadTasks,
+  uploadingCount,
+  processingCount,
+  finishedCount,
+  totalCount,
+  addTasks,
+  clearFinished
+} = useResourceUpload({ onTaskFinished: () => refreshAll() })
+
 async function handleUploadSuccess({ parentId, resourceType, files }) {
-  await uploadResources({ files, parentId, resourceType })
+  // 先创建上传任务：后端落库（状态=上传中）并写入 Redis 会话
+  const created = await createUploadTasks({
+    parentId,
+    resourceType,
+    files: files.map((file) => ({
+      originalName: file.name,
+      fileSize: file.size,
+      mimeType: file.type || ''
+    }))
+  })
   uploadDialogVisible.value = false
   selectedDirectoryId.value = parentId
   searchForm.resourceName = ''
@@ -297,7 +319,8 @@ async function handleUploadSuccess({ parentId, resourceType, files }) {
   pagination.pageNo = 1
   clearSelection()
   await refreshAll()
-  ElMessage.success(`已上传 ${files.length} 个资源`)
+  addTasks(created, files)
+  ElMessage.success(`已提交 ${created.length} 个文件，开始上传`)
   nextTick(() => directoryPanelRef.value?.setCurrentKey(parentId))
 }
 
@@ -502,6 +525,16 @@ onMounted(async () => {
     :row="currentRow"
     :directories="directorySelectOptions"
     @success="handleFormSuccess"
+  />
+
+  <!-- 右下角：上传进度面板 -->
+  <ResourceUploadPanel
+    :tasks="uploadTasks"
+    :uploading-count="uploadingCount"
+    :processing-count="processingCount"
+    :finished-count="finishedCount"
+    :total-count="totalCount"
+    @clear="clearFinished"
   />
 </template>
 

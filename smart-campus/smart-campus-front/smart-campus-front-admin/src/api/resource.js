@@ -73,16 +73,44 @@ export function transferResources(resourceIds, targetParentId) {
   })
 }
 
-// 上传文件（多文件）
-export function uploadResources({ files, parentId, resourceType }) {
-  const formData = new FormData()
-  files.forEach((file) => formData.append('files', file))
-  formData.append('parentId', parentId || '0')
-  formData.append('resourceType', resourceType)
+// 创建分片上传任务：先落库（状态=上传中），返回每个文件的分片规则
+export function createUploadTasks({ parentId, resourceType, files }) {
   return request({
-    url: '/resourceInfo/upload',
+    url: '/resourceInfo/createUploadTask',
     method: 'post',
-    data: formData
+    data: { parentId, resourceType, files }
+  })
+}
+
+// 上传单个分片
+export function uploadChunk({ resourceId, chunkIndex, chunk }) {
+  const formData = new FormData()
+  formData.append('resourceId', resourceId)
+  formData.append('chunkIndex', chunkIndex)
+  formData.append('chunk', chunk)
+  return request({
+    url: '/resourceInfo/uploadChunk',
+    method: 'post',
+    data: formData,
+    timeout: 120000
+  })
+}
+
+// 中止上传任务（清理临时分片并将未完成的记录置为上传失败）
+export function abortUploadTask(resourceId) {
+  return request({
+    url: '/resourceInfo/abortUploadTask',
+    method: 'post',
+    data: { resourceId }
+  })
+}
+
+// 查询上传任务处理状态（1上传中 2转码中 3上传成功 4转码失败 5上传失败）
+export function getUploadTaskStatus(resourceId) {
+  return request({
+    url: '/resourceInfo/getUploadTaskStatus',
+    method: 'get',
+    params: { resourceId }
   })
 }
 

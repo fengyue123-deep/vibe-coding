@@ -115,7 +115,9 @@ async function handleSubmit() {
           <el-icon class="el-icon--upload"><UploadFilled /></el-icon>
           <div class="el-upload__text">将文件拖到此处，或<em>点击选择</em></div>
           <template #tip>
-            <div class="el-upload__tip">支持视频、图片、文档、压缩包等，单次最多 20 个文件</div>
+            <div class="el-upload__tip">
+              支持视频、图片、文档、压缩包等，单次最多 20 个文件；最多同时上传 5 个，其余自动排队
+            </div>
           </template>
         </el-upload>
       </el-form-item>

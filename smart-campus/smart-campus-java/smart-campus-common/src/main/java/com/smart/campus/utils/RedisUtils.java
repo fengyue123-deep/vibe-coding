@@ -85,4 +85,18 @@ public class RedisUtils {
     public Boolean setIfAbsent(String key, String value, Duration timeout) {
         return stringRedisTemplate.opsForValue().setIfAbsent(key, value, timeout);
     }
+
+    /**
+     * 从列表尾部写入元素
+     */
+    public Long rightPush(String key, String value) {
+        return stringRedisTemplate.opsForList().rightPush(key, value);
+    }
+
+    /**
+     * 从列表头部取出元素（队列语义）
+     */
+    public String leftPop(String key) {
+        return stringRedisTemplate.opsForList().leftPop(key);
+    }
 }

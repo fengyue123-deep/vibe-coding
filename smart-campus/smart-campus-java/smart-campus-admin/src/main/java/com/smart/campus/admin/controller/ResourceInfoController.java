@@ -1,14 +1,17 @@
 package com.smart.campus.admin.controller;
 
 import com.smart.campus.admin.biz.ResourceInfoAdminBiz;
+import com.smart.campus.admin.biz.ResourceUploadAdminBiz;
 import com.smart.campus.admin.entity.dto.ResourceDeleteDTO;
 import com.smart.campus.admin.entity.dto.ResourceDirectorySaveDTO;
 import com.smart.campus.admin.entity.dto.ResourceFileUpdateDTO;
 import com.smart.campus.admin.entity.dto.ResourceSortDTO;
 import com.smart.campus.admin.entity.dto.ResourceTransferDTO;
+import com.smart.campus.admin.entity.dto.ResourceUploadCreateDTO;
 import com.smart.campus.admin.entity.vo.ResourceDirectoryVO;
 import com.smart.campus.admin.entity.vo.ResourceDownloadVO;
 import com.smart.campus.admin.entity.vo.ResourceInfoVO;
+import com.smart.campus.admin.entity.vo.ResourceUploadTaskVO;
 import com.smart.campus.controller.ABaseController;
 import com.smart.campus.entity.query.ResourceInfoQuery;
 import com.smart.campus.entity.vo.PaginationResultVo;
@@ -43,6 +46,9 @@ public class ResourceInfoController extends ABaseController {
 
     @Resource
     private ResourceInfoAdminBiz resourceInfoAdminBiz;
+
+    @Resource
+    private ResourceUploadAdminBiz resourceUploadAdminBiz;
 
     /**
      * 分页查询当前目录（含子目录）下的文件
@@ -123,6 +129,41 @@ public class ResourceInfoController extends ABaseController {
                                    @RequestParam(value = "resourceType", required = false) Integer resourceType) throws BusinessException {
         resourceInfoAdminBiz.uploadFiles(files, parentId, resourceType);
         return getSuccessResponseVo(null);
+    }
+
+    /**
+     * 创建分片上传任务（写入文件信息 + Redis 会话）
+     */
+    @PostMapping("createUploadTask")
+    public ResponseVo<List<ResourceUploadTaskVO>> createUploadTask(@RequestBody @Valid ResourceUploadCreateDTO bean) throws BusinessException {
+        return getSuccessResponseVo(resourceUploadAdminBiz.createUploadTasks(bean));
+    }
+
+    /**
+     * 上传单个分片
+     */
+    @PostMapping("uploadChunk")
+    public ResponseVo<Integer> uploadChunk(@RequestParam("resourceId") String resourceId,
+                                           @RequestParam("chunkIndex") Integer chunkIndex,
+                                           @RequestParam(value = "chunk", required = false) MultipartFile chunk) throws BusinessException {
+        return getSuccessResponseVo(resourceUploadAdminBiz.uploadChunk(resourceId, chunkIndex, chunk));
+    }
+
+    /**
+     * 中止上传任务
+     */
+    @PostMapping("abortUploadTask")
+    public ResponseVo<Void> abortUploadTask(@RequestBody @Valid ResourceDeleteDTO bean) throws BusinessException {
+        resourceUploadAdminBiz.abortTask(bean.getResourceId());
+        return getSuccessResponseVo(null);
+    }
+
+    /**
+     * 查询上传任务处理状态
+     */
+    @GetMapping("getUploadTaskStatus")
+    public ResponseVo<Integer> getUploadTaskStatus(@RequestParam("resourceId") String resourceId) throws BusinessException {
+        return getSuccessResponseVo(resourceUploadAdminBiz.getTaskStatus(resourceId));
     }
 
     /**

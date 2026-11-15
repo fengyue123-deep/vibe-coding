@@ -1,5 +1,6 @@
 package com.smart.campus.admin.biz;
 
+import com.smart.campus.admin.component.ResourceStorageComponent;
 import com.smart.campus.admin.context.AdminLoginContext;
 import com.smart.campus.admin.entity.dto.ResourceDirectorySaveDTO;
 import com.smart.campus.admin.entity.dto.ResourceFileUpdateDTO;
@@ -16,12 +17,10 @@ import com.smart.campus.enums.ResponseCodeEnum;
 import com.smart.campus.exception.BusinessException;
 import com.smart.campus.service.ResourceInfoService;
 import com.smart.campus.service.SysUserService;
-import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,9 +30,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -78,8 +74,6 @@ public class ResourceInfoAdminBiz {
      */
     private static final Integer STATUS_SUCCESS = 3;
 
-    private static final DateTimeFormatter DAY_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd");
-
     /**
      * 扩展名 → 资源类型（1视频 2图片 3文档 4压缩包 5其他）
      */
@@ -106,19 +100,8 @@ public class ResourceInfoAdminBiz {
     @Resource
     private SysUserService sysUserService;
 
-    @Value("${project.folder}")
-    private String projectFolder;
-
-    @Value("${resource.file-dir}")
-    private String resourceFileDir;
-
-    private Path storageRoot;
-
-    @PostConstruct
-    public void initStorageRoot() throws IOException {
-        this.storageRoot = Paths.get(projectFolder, resourceFileDir).toAbsolutePath().normalize();
-        Files.createDirectories(this.storageRoot);
-    }
+    @Resource
+    private ResourceStorageComponent resourceStorage;
 
     /**
      * 分页查询当前目录（含子目录）下的文件
@@ -328,7 +311,7 @@ public class ResourceInfoAdminBiz {
             String fileExt = getExtension(originalName);
             String relativePath;
             try {
-                relativePath = storeFile(file, fileExt);
+                relativePath = resourceStorage.storeFile(file, fileExt);
             } catch (IOException e) {
                 logger.error("资源文件保存失败", e);
                 throw new BusinessException(ResponseCodeEnum.CODE_500.getCode(), "文件保存失败，请稍后重试");
@@ -370,7 +353,7 @@ public class ResourceInfoAdminBiz {
         String fileExt = getExtension(originalName);
         String newRelativePath;
         try {
-            newRelativePath = storeFile(file, fileExt);
+            newRelativePath = resourceStorage.storeFile(file, fileExt);
         } catch (IOException e) {
             logger.error("资源文件保存失败", e);
             throw new BusinessException(ResponseCodeEnum.CODE_500.getCode(), "文件保存失败，请稍后重试");
@@ -388,7 +371,7 @@ public class ResourceInfoAdminBiz {
         resourceInfoService.updateByResourceId(bean, exist.getResourceId());
 
         // 数据库更新成功后再清理旧文件
-        deleteStoredFile(exist.getResourcePath());
+        resourceStorage.deleteRelativeFile(exist.getResourcePath());
     }
 
     /**
@@ -397,7 +380,13 @@ public class ResourceInfoAdminBiz {
     public void deleteFile(String resourceId) throws BusinessException {
         ResourceInfo exist = requireFile(resourceId);
         resourceInfoService.deleteByResourceId(exist.getResourceId());
-        deleteStoredFile(exist.getResourcePath());
+        // 视频的 HLS 切片与封面放在以资源ID命名的目录下，删除记录时一并清理
+        if (Integer.valueOf(1).equals(exist.getResourceType())) {
+            Path videoFile = resourceStorage.resolveFile(exist.getResourcePath());
+            resourceStorage.deleteDirectoryQuietly(videoFile == null ? null : videoFile.getParent());
+        } else {
+            resourceStorage.deleteRelativeFile(exist.getResourcePath());
+        }
     }
 
     /**
@@ -408,7 +397,7 @@ public class ResourceInfoAdminBiz {
         if (!StringUtils.hasText(exist.getResourcePath())) {
             throw new BusinessException(ResponseCodeEnum.CODE_404.getCode(), "资源文件不存在");
         }
-        Path path = resolveStoredPath(exist.getResourcePath());
+        Path path = resourceStorage.resolveFile(exist.getResourcePath());
         if (path == null || !Files.exists(path)) {
             throw new BusinessException(ResponseCodeEnum.CODE_404.getCode(), "资源文件不存在");
         }
@@ -561,48 +550,6 @@ public class ResourceInfoAdminBiz {
         BeanUtils.copyProperties(po, vo);
         vo.setUploaderName(po.getUploadUserId() == null ? null : uploaderNameMap.get(po.getUploadUserId()));
         return vo;
-    }
-
-    /**
-     * 落盘保存文件，返回相对路径（yyyyMMdd/文件名）
-     */
-    private String storeFile(MultipartFile file, String fileExt) throws IOException {
-        String day = LocalDate.now().format(DAY_FORMAT);
-        Path dayDir = storageRoot.resolve(day);
-        Files.createDirectories(dayDir);
-        String storedName = newResourceId() + (StringUtils.hasText(fileExt) ? "." + fileExt : "");
-        Path target = dayDir.resolve(storedName).normalize();
-        if (!target.startsWith(storageRoot)) {
-            throw new IOException("非法的文件存储路径");
-        }
-        file.transferTo(target.toFile());
-        return day + "/" + storedName;
-    }
-
-    /**
-     * 删除磁盘文件（相对路径），失败仅记录日志
-     */
-    private void deleteStoredFile(String relativePath) {
-        Path path = resolveStoredPath(relativePath);
-        if (path == null) {
-            return;
-        }
-        try {
-            Files.deleteIfExists(path);
-        } catch (IOException e) {
-            logger.warn("资源文件删除失败：{}", path, e);
-        }
-    }
-
-    /**
-     * 相对路径转绝对路径，并阻止越权访问
-     */
-    private Path resolveStoredPath(String relativePath) {
-        if (!StringUtils.hasText(relativePath)) {
-            return null;
-        }
-        Path target = storageRoot.resolve(relativePath).normalize();
-        return target.startsWith(storageRoot) ? target : null;
     }
 
     /**

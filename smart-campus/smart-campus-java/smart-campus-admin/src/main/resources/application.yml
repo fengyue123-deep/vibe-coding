@@ -32,12 +32,13 @@ mybatis:
     map-underscore-to-camel-case: true
 #项目目录
 project:
-  folder: d:/webser/web_app/smart-campus/
+  folder: d:/vibe-coding/smart-campus/
 resource:
   temp-dir: resource/temp
   file-dir: resource/files
   upload-session-ttl-minutes: 120
   ffmpeg-path: ffmpeg
+  ffprobe-path: ffprobe
 
 #日志级别
 log:
