@@ -1,9 +1,7 @@
-package com.smart.campus.admin.component;
+package com.smart.campus.admin.utils;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -17,13 +15,13 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
- * ffmpeg / ffprobe 命令封装
- * 负责视频切片（HLS + ts）、封面生成与时长识别，命令路径由配置提供。
+ * 视频 / 图片媒体处理工具类
+ * 封装 ffmpeg / ffprobe 命令，负责视频切片（HLS + ts）、封面截图（图片）与时长识别。
+ * 纯静态工具类，不依赖 Spring 容器，命令可执行文件路径由调用方传入。
  */
-@Component
-public class FfmpegComponent {
+public final class MediaUtils {
 
-    private static final Logger logger = LoggerFactory.getLogger(FfmpegComponent.class);
+    private static final Logger logger = LoggerFactory.getLogger(MediaUtils.class);
 
     /**
      * 转码超时时间（分钟）
@@ -35,16 +33,23 @@ public class FfmpegComponent {
      */
     private static final long PROBE_TIMEOUT_MINUTES = 5;
 
-    @Value("${resource.ffmpeg-path:ffmpeg}")
-    private String ffmpegPath;
-
-    @Value("${resource.ffprobe-path:ffprobe}")
-    private String ffprobePath;
+    /**
+     * 命令输出最多保留的字符数
+     */
+    private static final int MAX_OUTPUT_LENGTH = 16 * 1024;
 
     /**
-     * 视频时长（秒），识别失败返回 0
+     * 异常时回显的输出尾部长度
      */
-    public int probeDuration(Path videoFile) {
+    private static final int TAIL_LENGTH = 1000;
+
+    private MediaUtils() {
+    }
+
+    /**
+     * 识别媒体时长（秒），识别失败返回 0
+     */
+    public static int probeDuration(String ffprobePath, Path mediaFile) {
         List<String> command = new ArrayList<>();
         command.add(ffprobePath);
         command.add("-v");
@@ -53,24 +58,24 @@ public class FfmpegComponent {
         command.add("format=duration");
         command.add("-of");
         command.add("default=noprint_wrappers=1:nokey=1");
-        command.add(videoFile.toAbsolutePath().toString());
+        command.add(mediaFile.toAbsolutePath().toString());
         try {
-            String output = runCapturing(command, PROBE_TIMEOUT_MINUTES);
+            String output = execute(command, PROBE_TIMEOUT_MINUTES);
             String value = output.trim();
             if (value.isEmpty()) {
                 return 0;
             }
             return (int) Math.round(Double.parseDouble(value));
         } catch (Exception e) {
-            logger.warn("视频时长识别失败：{}", videoFile, e);
+            logger.warn("媒体时长识别失败：{}", mediaFile, e);
             return 0;
         }
     }
 
     /**
-     * 生成视频封面：优先截取第 1 秒，短视频回退到第 0 秒
+     * 生成视频封面图片：优先截取第 1 秒，短视频回退到第 0 秒
      */
-    public void generateCover(Path videoFile, Path coverFile) throws IOException {
+    public static void generateCover(String ffmpegPath, Path videoFile, Path coverFile) throws IOException {
         List<String> command = new ArrayList<>();
         command.add(ffmpegPath);
         command.add("-y");
@@ -84,7 +89,7 @@ public class FfmpegComponent {
         command.add("2");
         command.add(coverFile.toAbsolutePath().toString());
         try {
-            run(command, TRANSCODE_TIMEOUT_MINUTES);
+            execute(command, TRANSCODE_TIMEOUT_MINUTES);
             return;
         } catch (IOException e) {
             logger.warn("封面截取第 1 秒失败，回退到第 0 秒：{}", videoFile);
@@ -92,13 +97,13 @@ public class FfmpegComponent {
 
         List<String> fallback = new ArrayList<>(command);
         fallback.set(fallback.indexOf("00:00:01"), "00:00:00");
-        run(fallback, TRANSCODE_TIMEOUT_MINUTES);
+        execute(fallback, TRANSCODE_TIMEOUT_MINUTES);
     }
 
     /**
      * 将视频切割为 HLS（m3u8 + ts）。优先流复制，失败后回退到转码。
      */
-    public void generateHls(Path videoFile, Path outputDir) throws IOException {
+    public static void generateHls(String ffmpegPath, Path videoFile, Path outputDir) throws IOException {
         Files.createDirectories(outputDir);
         Path indexFile = outputDir.resolve("index.m3u8");
         String segmentPattern = outputDir.resolve("segment_%05d.ts").toAbsolutePath().toString();
@@ -120,7 +125,7 @@ public class FfmpegComponent {
         copyCommand.add(segmentPattern);
         copyCommand.add(indexFile.toAbsolutePath().toString());
         try {
-            run(copyCommand, TRANSCODE_TIMEOUT_MINUTES);
+            execute(copyCommand, TRANSCODE_TIMEOUT_MINUTES);
             return;
         } catch (IOException e) {
             logger.warn("HLS 流复制失败，回退到转码输出：{}", videoFile);
@@ -150,33 +155,19 @@ public class FfmpegComponent {
         transcodeCommand.add("-hls_segment_filename");
         transcodeCommand.add(segmentPattern);
         transcodeCommand.add(indexFile.toAbsolutePath().toString());
-        run(transcodeCommand, TRANSCODE_TIMEOUT_MINUTES);
+        execute(transcodeCommand, TRANSCODE_TIMEOUT_MINUTES);
     }
 
     /**
-     * 执行命令并等待结束，非 0 退出码或超时抛异常
+     * 执行命令：后台线程持续读取输出防止缓冲区阻塞，主线程按超时时间等待，非 0 退出码或超时抛异常
      */
-    private void run(List<String> command, long timeoutMinutes) throws IOException {
-        execute(command, timeoutMinutes);
-    }
-
-    /**
-     * 执行命令并返回标准输出内容
-     */
-    private String runCapturing(List<String> command, long timeoutMinutes) throws IOException {
-        return execute(command, timeoutMinutes);
-    }
-
-    /**
-     * 执行命令：后台线程持续读取输出防止缓冲区阻塞，主线程按超时时间等待
-     */
-    private String execute(List<String> command, long timeoutMinutes) throws IOException {
+    private static String execute(List<String> command, long timeoutMinutes) throws IOException {
         ProcessBuilder builder = new ProcessBuilder(command);
         builder.redirectErrorStream(true);
         Process process = builder.start();
 
         StringBuilder output = new StringBuilder();
-        Thread readerThread = new Thread(() -> readOutput(process, output), "ffmpeg-output-reader");
+        Thread readerThread = new Thread(() -> readOutput(process, output), "media-output-reader");
         readerThread.setDaemon(true);
         readerThread.start();
 
@@ -203,13 +194,13 @@ public class FfmpegComponent {
         return output.toString();
     }
 
-    private void readOutput(Process process, StringBuilder output) {
+    private static void readOutput(Process process, StringBuilder output) {
         try (InputStream inputStream = process.getInputStream();
              BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 synchronized (output) {
-                    if (output.length() < 16 * 1024) {
+                    if (output.length() < MAX_OUTPUT_LENGTH) {
                         output.append(line).append('\n');
                     }
                 }
@@ -219,10 +210,10 @@ public class FfmpegComponent {
         }
     }
 
-    private String tail(String output) {
+    private static String tail(String output) {
         if (output == null || output.isEmpty()) {
             return "无输出";
         }
-        return output.length() <= 1000 ? output : output.substring(output.length() - 1000);
+        return output.length() <= TAIL_LENGTH ? output : output.substring(output.length() - TAIL_LENGTH);
     }
 }

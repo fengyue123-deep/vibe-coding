@@ -1,5 +1,8 @@
 package com.smart.campus.utils;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -7,6 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class DateUtils {
+    private static final Logger logger = LoggerFactory.getLogger(DateUtils.class);
     private static final Object lockObj = new Object();
     private static Map<String,ThreadLocal<SimpleDateFormat>> sdfMap = new HashMap<String,ThreadLocal<SimpleDateFormat>>();
     private static SimpleDateFormat getSdf(final String pattern){
@@ -34,7 +38,7 @@ public class DateUtils {
         try{
             return getSdf(pattern).parse(dateStr);
         }catch (ParseException e){
-            e.printStackTrace();
+            logger.error("日期解析失败，内容：{}，格式：{}", dateStr, pattern, e);
         }
         return null;
     }

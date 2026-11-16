@@ -1,9 +1,9 @@
 package com.smart.campus.admin.biz;
 
-import com.smart.campus.admin.component.FfmpegComponent;
 import com.smart.campus.admin.component.ResourceStorageComponent;
 import com.smart.campus.admin.component.ResourceUploadRedisComponent;
 import com.smart.campus.admin.context.AdminLoginContext;
+import com.smart.campus.admin.utils.MediaUtils;
 import com.smart.campus.admin.entity.bo.ResourceUploadSession;
 import com.smart.campus.admin.entity.dto.ResourceUploadCreateDTO;
 import com.smart.campus.admin.entity.dto.ResourceUploadFileDTO;
@@ -15,6 +15,7 @@ import com.smart.campus.service.ResourceInfoService;
 import jakarta.annotation.Resource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -101,8 +102,11 @@ public class ResourceUploadAdminBiz {
     @Resource
     private ResourceUploadRedisComponent resourceUploadRedis;
 
-    @Resource
-    private FfmpegComponent ffmpegComponent;
+    @Value("${resource.ffmpeg-path:ffmpeg}")
+    private String ffmpegPath;
+
+    @Value("${resource.ffprobe-path:ffprobe}")
+    private String ffprobePath;
 
     /**
      * 创建上传任务：写入资源表（状态=上传中）并缓存 Redis 上传会话
@@ -278,15 +282,15 @@ public class ResourceUploadAdminBiz {
                 Path formalFile = videoDir.resolve(resourceId + extPart);
                 Files.copy(tempFile, formalFile, StandardCopyOption.REPLACE_EXISTING);
                 // HLS 切片失败视为转码失败
-                ffmpegComponent.generateHls(formalFile, videoDir);
+                MediaUtils.generateHls(ffmpegPath, formalFile, videoDir);
                 try {
                     Path coverFile = videoDir.resolve("cover.jpg");
-                    ffmpegComponent.generateCover(formalFile, coverFile);
+                    MediaUtils.generateCover(ffmpegPath, formalFile, coverFile);
                     coverRelativePath = month + "/" + resourceId + "/cover.jpg";
                 } catch (Exception e) {
                     logger.warn("视频封面生成失败：{}", resourceId, e);
                 }
-                duration = ffmpegComponent.probeDuration(formalFile);
+                duration = MediaUtils.probeDuration(ffprobePath, formalFile);
                 relativePath = month + "/" + resourceId + "/" + resourceId + extPart;
             } else {
                 Path monthDir = resourceStorage.getFileRoot().resolve(month);

@@ -37,6 +37,11 @@ public class ResourceUploadRedisComponent {
     private long sessionTtlMinutes;
 
     /**
+     * 处理队列阻塞读取超时时间：超时未取到任务时返回 null，消费者线程继续下一轮阻塞
+     */
+    private static final Duration PROCESS_QUEUE_BLOCK_TIMEOUT = Duration.ofSeconds(5);
+
+    /**
      * 保存上传会话
      */
     public void saveSession(ResourceUploadSession session) {
@@ -44,6 +49,7 @@ public class ResourceUploadRedisComponent {
             String value = objectMapper.writeValueAsString(session);
             redisUtils.set(SESSION_PREFIX + session.getResourceId(), value, Duration.ofMinutes(sessionTtlMinutes));
         } catch (JsonProcessingException e) {
+            logger.error("上传会话序列化失败：{}", session.getResourceId(), e);
             throw new IllegalStateException("上传会话序列化失败", e);
         }
     }
@@ -79,9 +85,9 @@ public class ResourceUploadRedisComponent {
     }
 
     /**
-     * 取出一个文件处理任务，队列为空返回 null
+     * 阻塞地取出一个文件处理任务：队列为空时最多阻塞 5 秒，超时返回 null
      */
-    public String popProcessTask() {
-        return redisUtils.leftPop(PROCESS_QUEUE);
+    public String takeProcessTask() {
+        return redisUtils.leftPopBlocking(PROCESS_QUEUE, PROCESS_QUEUE_BLOCK_TIMEOUT);
     }
 }

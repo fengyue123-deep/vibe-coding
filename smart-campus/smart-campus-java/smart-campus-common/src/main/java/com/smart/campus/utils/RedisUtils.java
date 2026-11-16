@@ -99,4 +99,11 @@ public class RedisUtils {
     public String leftPop(String key) {
         return stringRedisTemplate.opsForList().leftPop(key);
     }
+
+    /**
+     * 阻塞地从列表头部取出元素（BLPOP 语义），队列为空时最多阻塞 timeout，超时返回 null
+     */
+    public String leftPopBlocking(String key, Duration timeout) {
+        return stringRedisTemplate.opsForList().leftPop(key, timeout);
+    }
 }

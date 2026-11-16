@@ -3,7 +3,6 @@ package com.smart.campus.admin;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * 管理端服务启动类
@@ -11,7 +10,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  */
 @SpringBootApplication(scanBasePackages = "com.smart")
 @MapperScan("com.smart.campus.mapper")
-@EnableScheduling
 public class SmartCampusAdminApplication {
 
     public static void main(String[] args) {
