@@ -20,6 +20,7 @@ public class AdminWebMvcConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(adminLoginInterceptor)
                 .addPathPatterns("/**")
-                .excludePathPatterns("/adminAuth/login", "/adminAuth/captcha", "/error");
+                .excludePathPatterns("/adminAuth/login", "/adminAuth/captcha", "/error",
+                        "/resourceInfo/stream", "/resourceInfo/play/**");
     }
 }

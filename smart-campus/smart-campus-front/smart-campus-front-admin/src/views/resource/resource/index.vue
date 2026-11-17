@@ -9,6 +9,7 @@ import ResourceFormDialog from './ResourceFormDialog.vue'
 import ResourceTransferDialog from './ResourceTransferDialog.vue'
 import ResourceUploadDialog from './ResourceUploadDialog.vue'
 import ResourceUploadPanel from './ResourceUploadPanel.vue'
+import ResourceVideoPlayerDialog from './ResourceVideoPlayerDialog.vue'
 import { RESOURCE_TYPE_OPTIONS } from './resourceMeta'
 import { useResourceUpload } from './useResourceUpload'
 import {
@@ -324,6 +325,19 @@ async function handleUploadSuccess({ parentId, resourceType, files }) {
   nextTick(() => directoryPanelRef.value?.setCurrentKey(parentId))
 }
 
+// ---------- 视频播放 ----------
+const videoDialogVisible = ref(false)
+const videoRow = ref(null)
+
+function handlePlay(row) {
+  if (row.status !== 3) {
+    ElMessage.warning('视频尚未处理完成，请稍后再试')
+    return
+  }
+  videoRow.value = row
+  videoDialogVisible.value = true
+}
+
 // ---------- 查看 / 编辑 / 下载 / 删除 ----------
 const formDialogVisible = ref(false)
 const formDialogMode = ref('view')
@@ -493,6 +507,7 @@ onMounted(async () => {
           @edit="handleEdit"
           @download="handleDownload"
           @delete="handleDelete"
+          @play="handlePlay"
         />
       </div>
     </div>
@@ -526,6 +541,9 @@ onMounted(async () => {
     :directories="directorySelectOptions"
     @success="handleFormSuccess"
   />
+
+  <!-- 视频播放弹窗（Artplayer） -->
+  <ResourceVideoPlayerDialog v-model="videoDialogVisible" :row="videoRow" />
 
   <!-- 右下角：上传进度面板 -->
   <ResourceUploadPanel

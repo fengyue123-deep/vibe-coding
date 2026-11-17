@@ -135,6 +135,25 @@ export function deleteResource(resourceId) {
   })
 }
 
+// 获取视频播放凭证（返回 { ticket, hls }，hls 标识是否可走切片播放）
+export function getResourcePlayTicket(resourceId) {
+  return request({
+    url: '/resourceInfo/getPlayTicket',
+    method: 'get',
+    params: { resourceId }
+  })
+}
+
+// 获取视频封面（二进制响应，供列表图标展示）
+export function getResourceCover(resourceId) {
+  return request({
+    url: '/resourceInfo/getCover',
+    method: 'get',
+    params: { resourceId },
+    responseType: 'blob'
+  })
+}
+
 // 下载文件（二进制响应）
 export function downloadResource(resourceId) {
   return request({

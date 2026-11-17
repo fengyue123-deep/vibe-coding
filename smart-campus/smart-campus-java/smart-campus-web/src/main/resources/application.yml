@@ -30,7 +30,7 @@ mybatis:
     map-underscore-to-camel-case: true
 #项目目录
 project:
-  folder: d:/vibe-coding/smart-campus/
+  folder: d:/LocalResource/smart-campus/
 
 #日志级别
 log:

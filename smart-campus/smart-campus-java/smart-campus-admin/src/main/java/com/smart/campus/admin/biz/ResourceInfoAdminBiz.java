@@ -9,6 +9,7 @@ import com.smart.campus.admin.entity.dto.ResourceTransferDTO;
 import com.smart.campus.admin.entity.vo.ResourceDirectoryVO;
 import com.smart.campus.admin.entity.vo.ResourceDownloadVO;
 import com.smart.campus.admin.entity.vo.ResourceInfoVO;
+import com.smart.campus.admin.entity.vo.ResourcePlayVO;
 import com.smart.campus.entity.po.ResourceInfo;
 import com.smart.campus.entity.po.SysUser;
 import com.smart.campus.entity.query.ResourceInfoQuery;
@@ -17,6 +18,7 @@ import com.smart.campus.enums.ResponseCodeEnum;
 import com.smart.campus.exception.BusinessException;
 import com.smart.campus.service.ResourceInfoService;
 import com.smart.campus.service.SysUserService;
+import com.smart.campus.utils.RedisUtils;
 import jakarta.annotation.Resource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,6 +32,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -42,6 +45,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -75,6 +79,30 @@ public class ResourceInfoAdminBiz {
     private static final Integer STATUS_SUCCESS = 3;
 
     /**
+     * 视频播放凭证 Redis 前缀：播放器无法携带 adminToken 请求头，用短期凭证换取视频流
+     */
+    private static final String PLAY_TICKET_PREFIX = "smart-campus:resource:play:";
+
+    /**
+     * 视频播放凭证有效期
+     */
+    private static final Duration PLAY_TICKET_TTL = Duration.ofHours(2);
+
+    /**
+     * HLS 切片索引文件名
+     */
+    private static final String HLS_PLAYLIST_NAME = "index.m3u8";
+
+    /**
+     * HLS 分片文件名规则（segment_00000.ts）
+     */
+    private static final Pattern HLS_SEGMENT_PATTERN = Pattern.compile("^segment_\\d{5}\\.ts$");
+
+    private static final String HLS_PLAYLIST_CONTENT_TYPE = "application/vnd.apple.mpegurl";
+
+    private static final String HLS_SEGMENT_CONTENT_TYPE = "video/mp2t";
+
+    /**
      * 扩展名 → 资源类型（1视频 2图片 3文档 4压缩包 5其他）
      */
     private static final Map<String, Integer> EXTENSION_TYPE_MAP = new HashMap<>();
@@ -102,6 +130,9 @@ public class ResourceInfoAdminBiz {
 
     @Resource
     private ResourceStorageComponent resourceStorage;
+
+    @Resource
+    private RedisUtils redisUtils;
 
     /**
      * 分页查询当前目录（含子目录）下的文件
@@ -406,6 +437,132 @@ public class ResourceInfoAdminBiz {
                 ? exist.getMimeType()
                 : "application/octet-stream";
         return new ResourceDownloadVO(new FileSystemResource(path), fileName, contentType);
+    }
+
+    /**
+     * 获取视频封面文件（处理完成后由 ffmpeg 生成）
+     */
+    public ResourceDownloadVO getCoverFile(String resourceId) throws BusinessException {
+        ResourceInfo exist = requireFile(resourceId);
+        if (!StringUtils.hasText(exist.getCoverPath())) {
+            throw new BusinessException(ResponseCodeEnum.CODE_404.getCode(), "资源封面不存在");
+        }
+        Path path = resourceStorage.resolveFile(exist.getCoverPath());
+        if (path == null || !Files.exists(path)) {
+            throw new BusinessException(ResponseCodeEnum.CODE_404.getCode(), "资源封面不存在");
+        }
+        return new ResourceDownloadVO(new FileSystemResource(path), "cover.jpg", "image/jpeg");
+    }
+
+    /**
+     * 创建视频播放凭证：播放器无法自定义请求头，用短期凭证代替 adminToken 访问视频流
+     */
+    public ResourcePlayVO createPlayTicket(String resourceId) throws BusinessException {
+        ResourceInfo exist = requireFile(resourceId);
+        if (!Integer.valueOf(1).equals(exist.getResourceType())) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600.getCode(), "仅视频支持在线播放");
+        }
+        if (!STATUS_SUCCESS.equals(exist.getStatus()) || !StringUtils.hasText(exist.getResourcePath())) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600.getCode(), "视频尚未处理完成，请稍后再试");
+        }
+        Path path = requirePlayPath(exist);
+
+        String ticket = UUID.randomUUID().toString().replace("-", "");
+        redisUtils.set(PLAY_TICKET_PREFIX + ticket, resourceId, PLAY_TICKET_TTL);
+
+        ResourcePlayVO vo = new ResourcePlayVO();
+        vo.setTicket(ticket);
+        // 处理完成的视频会在文件同目录生成 HLS 索引，存在则优先走切片播放
+        Path playlist = path.getParent().resolve(HLS_PLAYLIST_NAME);
+        vo.setHls(Files.exists(playlist));
+        return vo;
+    }
+
+    /**
+     * 根据播放凭证取原始视频文件（HLS 不可用时的兜底播放）
+     */
+    public ResourceDownloadVO getPlayFile(String ticket) throws BusinessException {
+        ResourceInfo exist = requirePlayResource(ticket);
+        Path path = requirePlayPath(exist);
+        String fileName = StringUtils.hasText(exist.getOriginalName()) ? exist.getOriginalName() : exist.getResourceName();
+        return new ResourceDownloadVO(new FileSystemResource(path), fileName, resolveVideoContentType(exist));
+    }
+
+    /**
+     * 根据播放凭证取 HLS 切片索引或分片文件
+     */
+    public ResourceDownloadVO getHlsFile(String ticket, String fileName) throws BusinessException {
+        ResourceInfo exist = requirePlayResource(ticket);
+        Path videoPath = requirePlayPath(exist);
+        // 仅允许索引与规则命名的分片，避免路径穿越
+        if (!isHlsFileName(fileName)) {
+            throw new BusinessException(ResponseCodeEnum.CODE_404.getCode(), "播放文件不存在");
+        }
+        Path dir = videoPath.getParent();
+        Path filePath = dir == null ? null : dir.resolve(fileName).normalize();
+        if (filePath == null || !filePath.startsWith(dir) || !Files.exists(filePath)) {
+            throw new BusinessException(ResponseCodeEnum.CODE_404.getCode(), "播放文件不存在");
+        }
+        String contentType = HLS_PLAYLIST_NAME.equals(fileName) ? HLS_PLAYLIST_CONTENT_TYPE : HLS_SEGMENT_CONTENT_TYPE;
+        return new ResourceDownloadVO(new FileSystemResource(filePath), fileName, contentType);
+    }
+
+    /**
+     * 播放凭证 → 视频资源，凭证非法 / 过期或文件不存在时拒绝访问
+     */
+    private ResourceInfo requirePlayResource(String ticket) throws BusinessException {
+        if (!StringUtils.hasText(ticket)) {
+            throw new BusinessException(ResponseCodeEnum.CODE_404.getCode(), "播放凭证无效或已过期，请重新打开视频");
+        }
+        String resourceId = redisUtils.get(PLAY_TICKET_PREFIX + ticket);
+        if (!StringUtils.hasText(resourceId)) {
+            throw new BusinessException(ResponseCodeEnum.CODE_404.getCode(), "播放凭证无效或已过期，请重新打开视频");
+        }
+        ResourceInfo exist = requireFile(resourceId);
+        if (!STATUS_SUCCESS.equals(exist.getStatus()) || !StringUtils.hasText(exist.getResourcePath())) {
+            throw new BusinessException(ResponseCodeEnum.CODE_404.getCode(), "视频文件不存在");
+        }
+        return exist;
+    }
+
+    /**
+     * 解析视频文件物理路径，文件缺失时拒绝访问
+     */
+    private Path requirePlayPath(ResourceInfo exist) throws BusinessException {
+        Path path = resourceStorage.resolveFile(exist.getResourcePath());
+        if (path == null || !Files.exists(path)) {
+            throw new BusinessException(ResponseCodeEnum.CODE_404.getCode(), "视频文件不存在");
+        }
+        return path;
+    }
+
+    private boolean isHlsFileName(String fileName) {
+        return HLS_PLAYLIST_NAME.equals(fileName)
+                || (fileName != null && HLS_SEGMENT_PATTERN.matcher(fileName).matches());
+    }
+
+    /**
+     * 视频 MIME 类型：优先用上传时记录的，缺失时按扩展名兜底
+     */
+    private String resolveVideoContentType(ResourceInfo exist) {
+        String mimeType = exist.getMimeType();
+        if (StringUtils.hasText(mimeType) && mimeType.startsWith("video/")) {
+            return mimeType;
+        }
+        String ext = exist.getFileExt() == null ? "" : exist.getFileExt().toLowerCase();
+        switch (ext) {
+            case "webm":
+                return "video/webm";
+            case "ogg":
+                return "video/ogg";
+            case "mov":
+                return "video/quicktime";
+            case "m4v":
+            case "mp4":
+                return "video/mp4";
+            default:
+                return "application/octet-stream";
+        }
     }
 
     /**

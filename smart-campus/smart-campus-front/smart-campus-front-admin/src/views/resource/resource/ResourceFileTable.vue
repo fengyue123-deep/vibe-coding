@@ -1,7 +1,8 @@
 <script setup>
-import { ref } from 'vue'
+import { onBeforeUnmount, reactive, ref, watch } from 'vue'
 
 import BaseDataTable from '@/components/BaseDataTable.vue'
+import { getResourceCover } from '@/api/resource'
 import {
   formatFileSize,
   formatMediaInfo,
@@ -11,7 +12,7 @@ import {
 } from './resourceMeta'
 import { getResourceIcon } from './resourceIcons'
 
-defineProps({
+const props = defineProps({
   // 分页数据源：{ totalCount, pageSize, pageNo, pageTotal, list }
   data: {
     type: Object,
@@ -29,9 +30,80 @@ defineProps({
   }
 })
 
-const emit = defineEmits(['page-change', 'selection-change', 'view', 'edit', 'download', 'delete'])
+const emit = defineEmits(['page-change', 'selection-change', 'view', 'edit', 'download', 'delete', 'play'])
 
 const tableRef = ref(null)
+
+// ---------- 视频封面 ----------
+// 封面接口带登录鉴权，不能直接作为 <img src>：先拉取 Blob，再生成临时 URL
+const coverMap = reactive({})
+let coverLoadToken = 0
+
+function isCoverAvailable(row) {
+  return row?.resourceType === 1 && row?.status === 3 && !!row?.coverPath
+}
+
+function getRowIcon(row) {
+  return coverMap[row.resourceId] || getResourceIcon(row)
+}
+
+// 只有已加载的封面允许点击放大，类型图标不参与预览
+function getPreviewList(row) {
+  const url = coverMap[row.resourceId]
+  return url ? [url] : []
+}
+
+function revokeCover(resourceId) {
+  const url = coverMap[resourceId]
+  if (url) {
+    URL.revokeObjectURL(url)
+    delete coverMap[resourceId]
+  }
+}
+
+function clearCovers() {
+  Object.keys(coverMap).forEach(revokeCover)
+}
+
+async function loadCover(row, token) {
+  try {
+    const response = await getResourceCover(row.resourceId)
+    const blob = response.data
+    // 封面不存在时后端返回 JSON（HTTP 200），降级为类型图标
+    if (!(blob instanceof Blob) || blob.type.includes('application/json')) {
+      return
+    }
+    const url = URL.createObjectURL(blob)
+    // 列表已刷新时丢弃过期的封面结果
+    if (token !== coverLoadToken) {
+      URL.revokeObjectURL(url)
+      return
+    }
+    const previous = coverMap[row.resourceId]
+    coverMap[row.resourceId] = url
+    if (previous) {
+      URL.revokeObjectURL(previous)
+    }
+  } catch (e) {
+    // 加载失败保留类型图标，静默降级
+  }
+}
+
+watch(
+  () => props.data?.list,
+  (list) => {
+    coverLoadToken += 1
+    clearCovers()
+    const rows = list || []
+    rows.filter(isCoverAvailable).forEach((row) => loadCover(row, coverLoadToken))
+  },
+  { immediate: true }
+)
+
+onBeforeUnmount(() => {
+  coverLoadToken += 1
+  clearCovers()
+})
 
 const columns = [
   { prop: 'resourceName', label: '资源名称', minWidth: 320, slot: 'name' },
@@ -60,6 +132,16 @@ const columns = [
   { prop: 'operation', label: '操作', width: 200, slot: 'operation', fixed: 'right' }
 ]
 
+function isPlayableVideo(row) {
+  return row?.resourceType === 1
+}
+
+// 视频名称可点击，打开播放弹窗
+function handleNameClick(row) {
+  if (!isPlayableVideo(row)) return
+  emit('play', row)
+}
+
 function handlePageChange(payload) {
   emit('page-change', payload)
 }
@@ -85,8 +167,22 @@ defineExpose({
   >
     <template #name="{ row }">
       <div class="resource-name">
-        <img class="resource-icon" :src="getResourceIcon(row)" alt="" />
-        <span class="resource-name-text" :title="row.resourceName">
+        <el-image
+          class="resource-icon"
+          :class="{ 'is-cover': !!coverMap[row.resourceId] }"
+          :src="getRowIcon(row)"
+          :fit="coverMap[row.resourceId] ? 'cover' : 'contain'"
+          :preview-src-list="getPreviewList(row)"
+          preview-teleported
+          hide-on-click-modal
+          :alt="row.resourceName"
+        />
+        <span
+          class="resource-name-text"
+          :class="{ 'is-playable': isPlayableVideo(row) }"
+          :title="row.resourceName"
+          @click="handleNameClick(row)"
+        >
           {{ row.resourceName }}
         </span>
       </div>
@@ -121,13 +217,30 @@ defineExpose({
     flex-shrink: 0;
     width: 26px;
     height: 26px;
-    object-fit: contain;
+    border-radius: 3px;
+    overflow: hidden;
+
+    // 视频封面按正方形裁切，比缩略的横向画面更易辨认；点击可放大预览
+    &.is-cover {
+      cursor: zoom-in;
+      background: var(--color-border);
+    }
   }
 
   .resource-name-text {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    // 视频名称可点击播放
+    &.is-playable {
+      cursor: pointer;
+
+      &:hover {
+        color: var(--el-color-primary);
+        text-decoration: underline;
+      }
+    }
   }
 }
 </style>

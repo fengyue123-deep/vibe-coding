@@ -11,28 +11,39 @@ import com.smart.campus.admin.entity.dto.ResourceUploadCreateDTO;
 import com.smart.campus.admin.entity.vo.ResourceDirectoryVO;
 import com.smart.campus.admin.entity.vo.ResourceDownloadVO;
 import com.smart.campus.admin.entity.vo.ResourceInfoVO;
+import com.smart.campus.admin.entity.vo.ResourcePlayVO;
 import com.smart.campus.admin.entity.vo.ResourceUploadTaskVO;
 import com.smart.campus.controller.ABaseController;
 import com.smart.campus.entity.query.ResourceInfoQuery;
 import com.smart.campus.entity.vo.PaginationResultVo;
 import com.smart.campus.entity.vo.ResponseVo;
+import com.smart.campus.enums.ResponseCodeEnum;
 import com.smart.campus.exception.BusinessException;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpRange;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -183,6 +194,95 @@ public class ResourceInfoController extends ABaseController {
     public ResponseVo<Void> delete(@RequestBody @Valid ResourceDeleteDTO bean) throws BusinessException {
         resourceInfoAdminBiz.deleteFile(bean.getResourceId());
         return getSuccessResponseVo(null);
+    }
+
+    /**
+     * 获取视频封面（内联图片，供列表展示）
+     */
+    @GetMapping("getCover")
+    public ResponseEntity<org.springframework.core.io.Resource> getCover(@RequestParam("resourceId") String resourceId) throws BusinessException {
+        ResourceDownloadVO cover = resourceInfoAdminBiz.getCoverFile(resourceId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(cover.getContentType()))
+                .body(cover.getResource());
+    }
+
+    /**
+     * 获取视频播放凭证（播放器无法携带 adminToken 请求头）
+     */
+    @GetMapping("getPlayTicket")
+    public ResponseVo<ResourcePlayVO> getPlayTicket(@RequestParam("resourceId") String resourceId) throws BusinessException {
+        return getSuccessResponseVo(resourceInfoAdminBiz.createPlayTicket(resourceId));
+    }
+
+    /**
+     * HLS 播放文件：切片索引 index.m3u8 与分片 segment_xxxxx.ts
+     */
+    @GetMapping("play/{ticket}/{file:.+}")
+    public ResponseEntity<org.springframework.core.io.Resource> playFile(@PathVariable("ticket") String ticket,
+                                                                        @PathVariable("file") String file) throws BusinessException {
+        ResourceDownloadVO playFile = resourceInfoAdminBiz.getHlsFile(ticket, file);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(playFile.getContentType()))
+                .body(playFile.getResource());
+    }
+
+    /**
+     * 视频流接口：校验播放凭证并支持 HTTP Range，供播放器拖动进度条
+     */
+    @GetMapping("stream")
+    public StreamingResponseBody stream(@RequestParam("ticket") String ticket,
+                                        @RequestHeader(value = HttpHeaders.RANGE, required = false) String rangeHeader,
+                                        HttpServletResponse response) throws BusinessException {
+        ResourceDownloadVO video = resourceInfoAdminBiz.getPlayFile(ticket);
+        org.springframework.core.io.Resource resource = video.getResource();
+        MediaType mediaType = MediaType.parseMediaType(video.getContentType());
+
+        long length;
+        try {
+            length = resource.contentLength();
+        } catch (IOException e) {
+            throw new BusinessException(ResponseCodeEnum.CODE_500.getCode(), "视频文件读取失败");
+        }
+
+        long start = 0;
+        long end = length - 1;
+        List<HttpRange> ranges = Collections.emptyList();
+        if (StringUtils.hasText(rangeHeader)) {
+            try {
+                ranges = HttpRange.parseRanges(rangeHeader);
+            } catch (IllegalArgumentException ignored) {
+                // Range 头格式非法时按完整文件返回
+            }
+        }
+        if (!ranges.isEmpty()) {
+            HttpRange range = ranges.get(0);
+            start = range.getRangeStart(length);
+            end = range.getRangeEnd(length);
+            response.setStatus(HttpServletResponse.SC_PARTIAL_CONTENT);
+            response.setHeader(HttpHeaders.CONTENT_RANGE, "bytes " + start + "-" + end + "/" + length);
+        }
+        response.setContentType(mediaType.toString());
+        response.setHeader(HttpHeaders.ACCEPT_RANGES, "bytes");
+        response.setContentLengthLong(end - start + 1);
+
+        long startPosition = start;
+        long count = end - start + 1;
+        return outputStream -> {
+            try (InputStream inputStream = resource.getInputStream()) {
+                inputStream.skipNBytes(startPosition);
+                byte[] buffer = new byte[8192];
+                long remaining = count;
+                while (remaining > 0) {
+                    int read = inputStream.read(buffer, 0, (int) Math.min(buffer.length, remaining));
+                    if (read == -1) {
+                        break;
+                    }
+                    outputStream.write(buffer, 0, read);
+                    remaining -= read;
+                }
+            }
+        };
     }
 
     /**

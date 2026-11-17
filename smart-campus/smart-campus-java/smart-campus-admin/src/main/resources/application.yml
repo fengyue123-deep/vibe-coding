@@ -7,6 +7,10 @@ spring:
     multipart:
       max-file-size: 2048MB
       max-request-size: 4096MB
+  mvc:
+    async:
+      # 视频流式输出是长连接，默认异步超时（约 90 秒）会切断播放，这里禁用
+      request-timeout: -1
   datasource:
     url: jdbc:mysql://localhost:3306/smart-campus?allowMultiQueries=true&useSSL=false&serverTimezone=GMT%2B8&characterEncoding=utf8
     username: root
@@ -32,7 +36,7 @@ mybatis:
     map-underscore-to-camel-case: true
 #项目目录
 project:
-  folder: d:/vibe-coding/smart-campus/
+  folder: d:/LocalResource/smart-campus/
 resource:
   temp-dir: resource/temp
   file-dir: resource/files
