@@ -121,6 +121,50 @@ public class QuestionInfoAdminBiz {
     }
 
     /**
+     * 批量查询题目详情（含选项），供试卷组卷选题一次拉取完整数据
+     */
+    public List<QuestionInfoVO> detailList(List<String> questionIds) throws BusinessException {
+        if (questionIds == null || questionIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<String> ids = questionIds.stream()
+                .filter(StringUtils::hasText)
+                .distinct()
+                .collect(Collectors.toList());
+        if (ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        if (ids.size() > 200) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600.getCode(), "一次最多查询 200 道题目");
+        }
+        Map<String, QuestionInfo> questionMap = questionInfoService.findListByQuestionIds(ids).stream()
+                .collect(Collectors.toMap(QuestionInfo::getQuestionId, item -> item, (a, b) -> a));
+        Map<String, List<QuestionOption>> optionMap = questionOptionService.findListByQuestionIds(ids).stream()
+                .collect(Collectors.groupingBy(QuestionOption::getQuestionId));
+
+        List<QuestionInfoVO> result = new ArrayList<>();
+        for (String id : ids) {
+            QuestionInfo po = questionMap.get(id);
+            if (po == null) {
+                continue;
+            }
+            QuestionInfoVO vo = convert(po, null);
+            List<QuestionOption> options = optionMap.get(id);
+            List<QuestionOptionVO> optionVOList = new ArrayList<>();
+            if (options != null) {
+                for (QuestionOption option : options) {
+                    QuestionOptionVO optionVO = new QuestionOptionVO();
+                    BeanUtils.copyProperties(option, optionVO);
+                    optionVOList.add(optionVO);
+                }
+            }
+            vo.setOptions(optionVOList);
+            result.add(vo);
+        }
+        return result;
+    }
+
+    /**
      * 新增题目
      */
     @Transactional(rollbackFor = Exception.class)

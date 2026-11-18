@@ -82,6 +82,16 @@ public class QuestionOptionServiceImpl implements QuestionOptionService {
 	}
 
 	/**
+	 * 根据QuestionId集合批量查询
+	*/
+	public List<QuestionOption> findListByQuestionIds(List<String> questionIds){
+		if (questionIds == null || questionIds.isEmpty()){
+			return java.util.Collections.emptyList();
+		}
+		return this.questionOptionMapper.selectByQuestionIds(questionIds);
+	}
+
+	/**
 	 * 根据OptionId更新
 	*/
 	public Integer updateByOptionId(QuestionOption bean, String optionId){

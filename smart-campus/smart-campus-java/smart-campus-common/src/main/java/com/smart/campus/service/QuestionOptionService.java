@@ -46,6 +46,11 @@ public interface QuestionOptionService {
 	QuestionOption getByOptionId(String optionId);
 
 	/**
+	 * 根据QuestionId集合批量查询
+	*/
+	List<QuestionOption> findListByQuestionIds(List<String> questionIds);
+
+	/**
 	 * 根据OptionId更新
 	*/
 	Integer updateByOptionId(QuestionOption bean,String optionId);

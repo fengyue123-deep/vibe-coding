@@ -46,6 +46,11 @@ public interface QuestionInfoService {
 	QuestionInfo getByQuestionId(String questionId);
 
 	/**
+	 * 根据QuestionId集合批量查询
+	*/
+	List<QuestionInfo> findListByQuestionIds(List<String> questionIds);
+
+	/**
 	 * 根据QuestionId更新
 	*/
 	Integer updateByQuestionId(QuestionInfo bean,String questionId);

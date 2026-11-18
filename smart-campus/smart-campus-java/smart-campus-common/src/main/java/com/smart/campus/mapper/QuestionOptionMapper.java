@@ -1,12 +1,20 @@
 package com.smart.campus.mapper;
 
 import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
+
 /**
  * @Description: 题目选项表mapper
  * @author: FengYue
  * @date: 2026/11/18
  */
 public interface QuestionOptionMapper<T, P> extends BaseMapper<T, P>{
+
+	/**
+	 * 根据QuestionId集合批量查询
+	*/
+	List<T> selectByQuestionIds(@Param("questionIds") List<String> questionIds);
 	/**
 	 * 根据OptionId查询
 	*/

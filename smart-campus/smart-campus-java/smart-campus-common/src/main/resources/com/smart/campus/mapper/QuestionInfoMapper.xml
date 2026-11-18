@@ -359,7 +359,16 @@
 
 			<!--通过QuestionId查询-->
 	<select id="selectByQuestionId" resultMap="base_result_map">
-		select <include refid="base_column_list"/> from question_info where question_id =#{questionId} 
+		select <include refid="base_column_list"/> from question_info where question_id =#{questionId}
+	</select>
+
+			<!--通过QuestionId集合批量查询-->
+	<select id="selectByQuestionIds" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from question_info
+		where question_id in
+		<foreach collection="questionIds" item="questionId" open="(" separator="," close=")">
+			#{questionId}
+		</foreach>
 	</select>
 
 			<!--通过QuestionId删除-->

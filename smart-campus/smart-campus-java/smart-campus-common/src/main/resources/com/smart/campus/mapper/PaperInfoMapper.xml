@@ -1,0 +1,388 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.PaperInfoMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.PaperInfo">
+		<!-- 试卷ID（UUID） -->
+		<id column="paper_id" property="paperId" />
+		<!-- 试卷名称 -->
+		<result column="paper_name" property="paperName" />
+		<!-- 试卷类型：1课后习题 2考试试卷 -->
+		<result column="paper_type" property="paperType" />
+		<!-- 试卷说明/做题要求 -->
+		<result column="description" property="description" />
+		<!-- 试卷总分（卷内题目分值合计） -->
+		<result column="total_score" property="totalScore" />
+		<!-- 题目数量（冗余统计，保存时重算） -->
+		<result column="question_count" property="questionCount" />
+		<!-- 考试时长（分钟，0表示不限时；课后习题一般为0） -->
+		<result column="duration" property="duration" />
+		<!-- 及格分（考试试卷使用，0表示不设） -->
+		<result column="pass_score" property="passScore" />
+		<!-- 创建人ID（sys_user.user_id） -->
+		<result column="creator_id" property="creatorId" />
+		<!-- 状态：1正常 0停用 -->
+		<result column="status" property="status" />
+		<!-- 创建时间 -->
+		<result column="create_time" property="createTime" />
+		<!-- 更新时间 -->
+		<result column="update_time" property="updateTime" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		paper_id,paper_name,paper_type,description,total_score,question_count,duration,pass_score,creator_id,status,create_time,update_time
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.paperId!=null and query.paperId!=''">
+			and paper_id= #{query.paperId}
+		</if>
+		<if test="query.paperName!=null and query.paperName!=''">
+			and paper_name= #{query.paperName}
+		</if>
+		<if test="query.paperType!=null">
+			and paper_type= #{query.paperType}
+		</if>
+		<if test="query.description!=null and query.description!=''">
+			and description= #{query.description}
+		</if>
+		<if test="query.totalScore!=null">
+			and total_score= #{query.totalScore}
+		</if>
+		<if test="query.questionCount!=null">
+			and question_count= #{query.questionCount}
+		</if>
+		<if test="query.duration!=null">
+			and duration= #{query.duration}
+		</if>
+		<if test="query.passScore!=null">
+			and pass_score= #{query.passScore}
+		</if>
+		<if test="query.creatorId!=null">
+			and creator_id= #{query.creatorId}
+		</if>
+		<if test="query.status!=null">
+			and status= #{query.status}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+		<if test="query.updateTime!=null">
+			and update_time= #{query.updateTime}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.paperIdFuzzy != null and query.paperIdFuzzy != ''">
+			and paper_id like concat('%',#{query.paperIdFuzzy},'%')
+		</if>
+		<if test="query.paperNameFuzzy != null and query.paperNameFuzzy != ''">
+			and paper_name like concat('%',#{query.paperNameFuzzy},'%')
+		</if>
+		<if test="query.descriptionFuzzy != null and query.descriptionFuzzy != ''">
+			and description like concat('%',#{query.descriptionFuzzy},'%')
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.updateTimeStart != null and query.updateTimeStart != ''">
+			<![CDATA[ and update_time >= str_to_date(#{query.updateTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.updateTimeEnd != null and query.updateTimeEnd != ''">
+			<![CDATA[ and update_time < date_sub(str_to_date(#{query.updateTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from paper_info<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from paper_info<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.PaperInfo">
+
+			INSERT INTO paper_info 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.paperId!=null">
+				paper_id,
+			</if>
+			<if test="bean.paperName!=null">
+				paper_name,
+			</if>
+			<if test="bean.paperType!=null">
+				paper_type,
+			</if>
+			<if test="bean.description!=null">
+				description,
+			</if>
+			<if test="bean.totalScore!=null">
+				total_score,
+			</if>
+			<if test="bean.questionCount!=null">
+				question_count,
+			</if>
+			<if test="bean.duration!=null">
+				duration,
+			</if>
+			<if test="bean.passScore!=null">
+				pass_score,
+			</if>
+			<if test="bean.creatorId!=null">
+				creator_id,
+			</if>
+			<if test="bean.status!=null">
+				status,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.paperId!=null">
+				#{bean.paperId},
+			</if>
+			<if test="bean.paperName!=null">
+				#{bean.paperName},
+			</if>
+			<if test="bean.paperType!=null">
+				#{bean.paperType},
+			</if>
+			<if test="bean.description!=null">
+				#{bean.description},
+			</if>
+			<if test="bean.totalScore!=null">
+				#{bean.totalScore},
+			</if>
+			<if test="bean.questionCount!=null">
+				#{bean.questionCount},
+			</if>
+			<if test="bean.duration!=null">
+				#{bean.duration},
+			</if>
+			<if test="bean.passScore!=null">
+				#{bean.passScore},
+			</if>
+			<if test="bean.creatorId!=null">
+				#{bean.creatorId},
+			</if>
+			<if test="bean.status!=null">
+				#{bean.status},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.PaperInfo">
+			INSERT INTO paper_info 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.paperId!=null">
+				paper_id,
+			</if>
+			<if test="bean.paperName!=null">
+				paper_name,
+			</if>
+			<if test="bean.paperType!=null">
+				paper_type,
+			</if>
+			<if test="bean.description!=null">
+				description,
+			</if>
+			<if test="bean.totalScore!=null">
+				total_score,
+			</if>
+			<if test="bean.questionCount!=null">
+				question_count,
+			</if>
+			<if test="bean.duration!=null">
+				duration,
+			</if>
+			<if test="bean.passScore!=null">
+				pass_score,
+			</if>
+			<if test="bean.creatorId!=null">
+				creator_id,
+			</if>
+			<if test="bean.status!=null">
+				status,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.paperId!=null">
+				#{bean.paperId},
+			</if>
+			<if test="bean.paperName!=null">
+				#{bean.paperName},
+			</if>
+			<if test="bean.paperType!=null">
+				#{bean.paperType},
+			</if>
+			<if test="bean.description!=null">
+				#{bean.description},
+			</if>
+			<if test="bean.totalScore!=null">
+				#{bean.totalScore},
+			</if>
+			<if test="bean.questionCount!=null">
+				#{bean.questionCount},
+			</if>
+			<if test="bean.duration!=null">
+				#{bean.duration},
+			</if>
+			<if test="bean.passScore!=null">
+				#{bean.passScore},
+			</if>
+			<if test="bean.creatorId!=null">
+				#{bean.creatorId},
+			</if>
+			<if test="bean.status!=null">
+				#{bean.status},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.paperName!=null">
+				 paper_name = values(paper_name),
+			</if>
+			<if test="bean.paperType!=null">
+				 paper_type = values(paper_type),
+			</if>
+			<if test="bean.description!=null">
+				 description = values(description),
+			</if>
+			<if test="bean.totalScore!=null">
+				 total_score = values(total_score),
+			</if>
+			<if test="bean.questionCount!=null">
+				 question_count = values(question_count),
+			</if>
+			<if test="bean.duration!=null">
+				 duration = values(duration),
+			</if>
+			<if test="bean.passScore!=null">
+				 pass_score = values(pass_score),
+			</if>
+			<if test="bean.creatorId!=null">
+				 creator_id = values(creator_id),
+			</if>
+			<if test="bean.status!=null">
+				 status = values(status),
+			</if>
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+			<if test="bean.updateTime!=null">
+				 update_time = values(update_time),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.PaperInfo">
+			INSERT INTO paper_info (paper_id,paper_name,paper_type,description,total_score,question_count,duration,pass_score,creator_id,status,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.paperId},#{item.paperName},#{item.paperType},#{item.description},#{item.totalScore},#{item.questionCount},#{item.duration},#{item.passScore},#{item.creatorId},#{item.status},#{item.createTime},#{item.updateTime})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.PaperInfo">
+			INSERT INTO paper_info (paper_id,paper_name,paper_type,description,total_score,question_count,duration,pass_score,creator_id,status,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.paperId},#{item.paperName},#{item.paperType},#{item.description},#{item.totalScore},#{item.questionCount},#{item.duration},#{item.passScore},#{item.creatorId},#{item.status},#{item.createTime},#{item.updateTime})
+		</foreach>
+			on DUPLICATE key update
+			paper_id =values(paper_id),paper_name =values(paper_name),paper_type =values(paper_type),description =values(description),total_score =values(total_score),question_count =values(question_count),duration =values(duration),pass_score =values(pass_score),creator_id =values(creator_id),status =values(status),create_time =values(create_time),update_time =values(update_time)
+	</insert>
+
+			<!--通过PaperId查询-->
+	<select id="selectByPaperId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from paper_info where paper_id =#{paperId} 
+	</select>
+
+			<!--通过PaperId删除-->
+	<delete id="deleteByPaperId">
+		delete from paper_info where paper_id =#{paperId} 
+	</delete>
+
+			<!--通过PaperId修改-->
+	<update id="updateByPaperId" parameterType="com.smart.campus.entity.po.PaperInfo">
+		update paper_info
+		<set>
+			<if test="bean.paperId!=null">
+				paper_id=#{bean.paperId},
+			</if>
+			<if test="bean.paperName!=null">
+				paper_name=#{bean.paperName},
+			</if>
+			<if test="bean.paperType!=null">
+				paper_type=#{bean.paperType},
+			</if>
+			<if test="bean.description!=null">
+				description=#{bean.description},
+			</if>
+			<if test="bean.totalScore!=null">
+				total_score=#{bean.totalScore},
+			</if>
+			<if test="bean.questionCount!=null">
+				question_count=#{bean.questionCount},
+			</if>
+			<if test="bean.duration!=null">
+				duration=#{bean.duration},
+			</if>
+			<if test="bean.passScore!=null">
+				pass_score=#{bean.passScore},
+			</if>
+			<if test="bean.creatorId!=null">
+				creator_id=#{bean.creatorId},
+			</if>
+			<if test="bean.status!=null">
+				status=#{bean.status},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where paper_id =#{paperId} 
+	</update>
+
+</mapper>

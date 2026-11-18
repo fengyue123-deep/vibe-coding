@@ -53,3 +53,12 @@ export function getQuestionDetail(questionId) {
     data: { questionId }
   })
 }
+
+// 批量习题详情（含选项），试卷组卷选题使用
+export function loadQuestionDetailList(questionIds) {
+  return request({
+    url: '/questionInfo/detailList',
+    method: 'post',
+    data: { questionIds }
+  })
+}

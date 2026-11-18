@@ -82,6 +82,16 @@ public class QuestionInfoServiceImpl implements QuestionInfoService {
 	}
 
 	/**
+	 * 根据QuestionId集合批量查询
+	*/
+	public List<QuestionInfo> findListByQuestionIds(List<String> questionIds){
+		if (questionIds == null || questionIds.isEmpty()){
+			return java.util.Collections.emptyList();
+		}
+		return this.questionInfoMapper.selectByQuestionIds(questionIds);
+	}
+
+	/**
 	 * 根据QuestionId更新
 	*/
 	public Integer updateByQuestionId(QuestionInfo bean, String questionId){

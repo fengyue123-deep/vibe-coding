@@ -266,6 +266,16 @@
 		delete from question_option where question_id =#{questionId}
 	</delete>
 
+			<!--通过QuestionId集合批量查询-->
+	<select id="selectByQuestionIds" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from question_option
+		where question_id in
+		<foreach collection="questionIds" item="questionId" open="(" separator="," close=")">
+			#{questionId}
+		</foreach>
+		order by question_id asc, sort_order asc
+	</select>
+
 			<!--通过QuestionIdAndOptionLabel查询-->
 	<select id="selectByQuestionIdAndOptionLabel" resultMap="base_result_map">
 		select <include refid="base_column_list"/> from question_option where question_id =#{questionId}  and option_label =#{optionLabel} 

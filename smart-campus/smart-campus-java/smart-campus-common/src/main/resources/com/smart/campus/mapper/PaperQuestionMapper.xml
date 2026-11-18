@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.PaperQuestionMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.PaperQuestion">
+		<!-- 主键 -->
+		<id column="paper_question_id" property="paperQuestionId" />
+		<!-- 父ID -->
+		<result column="parent_paper_question_id" property="parentPaperQuestionId" />
+		<!-- 试卷ID（paper_info.paper_id） -->
+		<result column="paper_id" property="paperId" />
+		<!-- 题目ID（question_info.question_id） -->
+		<result column="question_id" property="questionId" />
+		<!-- 题号（卷内顺序，从1开始） -->
+		<result column="question_no" property="questionNo" />
+		<!-- 本卷该题分值（默认取 question_info.default_score，可调整） -->
+		<result column="score" property="score" />
+		<!-- 题目排序 -->
+		<result column="sort_order" property="sortOrder" />
+		<!-- 分组名称 -->
+		<result column="group_name" property="groupName" />
+		<!-- 创建时间 -->
+		<result column="create_time" property="createTime" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		paper_question_id,parent_paper_question_id,paper_id,question_id,question_no,score,sort_order,group_name,create_time
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.paperQuestionId!=null and query.paperQuestionId!=''">
+			and paper_question_id= #{query.paperQuestionId}
+		</if>
+		<if test="query.parentPaperQuestionId!=null and query.parentPaperQuestionId!=''">
+			and parent_paper_question_id= #{query.parentPaperQuestionId}
+		</if>
+		<if test="query.paperId!=null and query.paperId!=''">
+			and paper_id= #{query.paperId}
+		</if>
+		<if test="query.questionId!=null and query.questionId!=''">
+			and question_id= #{query.questionId}
+		</if>
+		<if test="query.questionNo!=null">
+			and question_no= #{query.questionNo}
+		</if>
+		<if test="query.score!=null">
+			and score= #{query.score}
+		</if>
+		<if test="query.sortOrder!=null">
+			and sort_order= #{query.sortOrder}
+		</if>
+		<if test="query.groupName!=null and query.groupName!=''">
+			and group_name= #{query.groupName}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.paperQuestionIdFuzzy != null and query.paperQuestionIdFuzzy != ''">
+			and paper_question_id like concat('%',#{query.paperQuestionIdFuzzy},'%')
+		</if>
+		<if test="query.parentPaperQuestionIdFuzzy != null and query.parentPaperQuestionIdFuzzy != ''">
+			and parent_paper_question_id like concat('%',#{query.parentPaperQuestionIdFuzzy},'%')
+		</if>
+		<if test="query.paperIdFuzzy != null and query.paperIdFuzzy != ''">
+			and paper_id like concat('%',#{query.paperIdFuzzy},'%')
+		</if>
+		<if test="query.questionIdFuzzy != null and query.questionIdFuzzy != ''">
+			and question_id like concat('%',#{query.questionIdFuzzy},'%')
+		</if>
+		<if test="query.groupNameFuzzy != null and query.groupNameFuzzy != ''">
+			and group_name like concat('%',#{query.groupNameFuzzy},'%')
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from paper_question<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from paper_question<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.PaperQuestion">
+
+			INSERT INTO paper_question 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.paperQuestionId!=null">
+				paper_question_id,
+			</if>
+			<if test="bean.parentPaperQuestionId!=null">
+				parent_paper_question_id,
+			</if>
+			<if test="bean.paperId!=null">
+				paper_id,
+			</if>
+			<if test="bean.questionId!=null">
+				question_id,
+			</if>
+			<if test="bean.questionNo!=null">
+				question_no,
+			</if>
+			<if test="bean.score!=null">
+				score,
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order,
+			</if>
+			<if test="bean.groupName!=null">
+				group_name,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.paperQuestionId!=null">
+				#{bean.paperQuestionId},
+			</if>
+			<if test="bean.parentPaperQuestionId!=null">
+				#{bean.parentPaperQuestionId},
+			</if>
+			<if test="bean.paperId!=null">
+				#{bean.paperId},
+			</if>
+			<if test="bean.questionId!=null">
+				#{bean.questionId},
+			</if>
+			<if test="bean.questionNo!=null">
+				#{bean.questionNo},
+			</if>
+			<if test="bean.score!=null">
+				#{bean.score},
+			</if>
+			<if test="bean.sortOrder!=null">
+				#{bean.sortOrder},
+			</if>
+			<if test="bean.groupName!=null">
+				#{bean.groupName},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.PaperQuestion">
+			INSERT INTO paper_question 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.paperQuestionId!=null">
+				paper_question_id,
+			</if>
+			<if test="bean.parentPaperQuestionId!=null">
+				parent_paper_question_id,
+			</if>
+			<if test="bean.paperId!=null">
+				paper_id,
+			</if>
+			<if test="bean.questionId!=null">
+				question_id,
+			</if>
+			<if test="bean.questionNo!=null">
+				question_no,
+			</if>
+			<if test="bean.score!=null">
+				score,
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order,
+			</if>
+			<if test="bean.groupName!=null">
+				group_name,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.paperQuestionId!=null">
+				#{bean.paperQuestionId},
+			</if>
+			<if test="bean.parentPaperQuestionId!=null">
+				#{bean.parentPaperQuestionId},
+			</if>
+			<if test="bean.paperId!=null">
+				#{bean.paperId},
+			</if>
+			<if test="bean.questionId!=null">
+				#{bean.questionId},
+			</if>
+			<if test="bean.questionNo!=null">
+				#{bean.questionNo},
+			</if>
+			<if test="bean.score!=null">
+				#{bean.score},
+			</if>
+			<if test="bean.sortOrder!=null">
+				#{bean.sortOrder},
+			</if>
+			<if test="bean.groupName!=null">
+				#{bean.groupName},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.parentPaperQuestionId!=null">
+				 parent_paper_question_id = values(parent_paper_question_id),
+			</if>
+			<if test="bean.questionNo!=null">
+				 question_no = values(question_no),
+			</if>
+			<if test="bean.score!=null">
+				 score = values(score),
+			</if>
+			<if test="bean.sortOrder!=null">
+				 sort_order = values(sort_order),
+			</if>
+			<if test="bean.groupName!=null">
+				 group_name = values(group_name),
+			</if>
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.PaperQuestion">
+			INSERT INTO paper_question (paper_question_id,parent_paper_question_id,paper_id,question_id,question_no,score,sort_order,group_name,create_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.paperQuestionId},#{item.parentPaperQuestionId},#{item.paperId},#{item.questionId},#{item.questionNo},#{item.score},#{item.sortOrder},#{item.groupName},#{item.createTime})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.PaperQuestion">
+			INSERT INTO paper_question (paper_question_id,parent_paper_question_id,paper_id,question_id,question_no,score,sort_order,group_name,create_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.paperQuestionId},#{item.parentPaperQuestionId},#{item.paperId},#{item.questionId},#{item.questionNo},#{item.score},#{item.sortOrder},#{item.groupName},#{item.createTime})
+		</foreach>
+			on DUPLICATE key update
+			paper_question_id =values(paper_question_id),parent_paper_question_id =values(parent_paper_question_id),paper_id =values(paper_id),question_id =values(question_id),question_no =values(question_no),score =values(score),sort_order =values(sort_order),group_name =values(group_name),create_time =values(create_time)
+	</insert>
+
+			<!--通过PaperQuestionId查询-->
+	<select id="selectByPaperQuestionId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from paper_question where paper_question_id =#{paperQuestionId}
+	</select>
+
+			<!--通过PaperId批量删除-->
+	<delete id="deleteByPaperId">
+		delete from paper_question where paper_id =#{paperId}
+	</delete>
+
+			<!--通过PaperQuestionId删除-->
+	<delete id="deleteByPaperQuestionId">
+		delete from paper_question where paper_question_id =#{paperQuestionId} 
+	</delete>
+
+			<!--通过PaperQuestionId修改-->
+	<update id="updateByPaperQuestionId" parameterType="com.smart.campus.entity.po.PaperQuestion">
+		update paper_question
+		<set>
+			<if test="bean.paperQuestionId!=null">
+				paper_question_id=#{bean.paperQuestionId},
+			</if>
+			<if test="bean.parentPaperQuestionId!=null">
+				parent_paper_question_id=#{bean.parentPaperQuestionId},
+			</if>
+			<if test="bean.paperId!=null">
+				paper_id=#{bean.paperId},
+			</if>
+			<if test="bean.questionId!=null">
+				question_id=#{bean.questionId},
+			</if>
+			<if test="bean.questionNo!=null">
+				question_no=#{bean.questionNo},
+			</if>
+			<if test="bean.score!=null">
+				score=#{bean.score},
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order=#{bean.sortOrder},
+			</if>
+			<if test="bean.groupName!=null">
+				group_name=#{bean.groupName},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+		</set>
+		 where paper_question_id =#{paperQuestionId} 
+	</update>
+
+			<!--通过PaperIdAndQuestionId查询-->
+	<select id="selectByPaperIdAndQuestionId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from paper_question where paper_id =#{paperId}  and question_id =#{questionId} 
+	</select>
+
+			<!--通过PaperIdAndQuestionId删除-->
+	<delete id="deleteByPaperIdAndQuestionId">
+		delete from paper_question where paper_id =#{paperId}  and question_id =#{questionId} 
+	</delete>
+
+			<!--通过PaperIdAndQuestionId修改-->
+	<update id="updateByPaperIdAndQuestionId" parameterType="com.smart.campus.entity.po.PaperQuestion">
+		update paper_question
+		<set>
+			<if test="bean.paperQuestionId!=null">
+				paper_question_id=#{bean.paperQuestionId},
+			</if>
+			<if test="bean.parentPaperQuestionId!=null">
+				parent_paper_question_id=#{bean.parentPaperQuestionId},
+			</if>
+			<if test="bean.paperId!=null">
+				paper_id=#{bean.paperId},
+			</if>
+			<if test="bean.questionId!=null">
+				question_id=#{bean.questionId},
+			</if>
+			<if test="bean.questionNo!=null">
+				question_no=#{bean.questionNo},
+			</if>
+			<if test="bean.score!=null">
+				score=#{bean.score},
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order=#{bean.sortOrder},
+			</if>
+			<if test="bean.groupName!=null">
+				group_name=#{bean.groupName},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+		</set>
+		 where paper_id =#{paperId}  and question_id =#{questionId} 
+	</update>
+
+</mapper>

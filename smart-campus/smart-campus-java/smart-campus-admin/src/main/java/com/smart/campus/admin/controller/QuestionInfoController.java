@@ -1,6 +1,7 @@
 package com.smart.campus.admin.controller;
 
 import com.smart.campus.admin.biz.QuestionInfoAdminBiz;
+import com.smart.campus.admin.entity.dto.QuestionIdsDTO;
 import com.smart.campus.admin.entity.dto.QuestionSaveDTO;
 import com.smart.campus.admin.entity.vo.QuestionInfoVO;
 import com.smart.campus.controller.ABaseController;
@@ -15,6 +16,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * 习题管理接口
@@ -69,5 +72,13 @@ public class QuestionInfoController extends ABaseController {
     @PostMapping("detail")
     public ResponseVo<QuestionInfoVO> detail(@RequestBody QuestionSaveDTO bean) throws BusinessException {
         return getSuccessResponseVo(questionInfoAdminBiz.detail(bean.getQuestionId()));
+    }
+
+    /**
+     * 批量题目详情（含选项），供试卷组卷选题使用
+     */
+    @PostMapping("detailList")
+    public ResponseVo<List<QuestionInfoVO>> detailList(@RequestBody QuestionIdsDTO bean) throws BusinessException {
+        return getSuccessResponseVo(questionInfoAdminBiz.detailList(bean.getQuestionIds()));
     }
 }
