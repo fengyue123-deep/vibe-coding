@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.QuestionOptionMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.QuestionOption">
+		<!-- 选项ID(UUID) -->
+		<id column="option_id" property="optionId" />
+		<!-- 题目ID（question_info.question_id） -->
+		<result column="question_id" property="questionId" />
+		<!-- 选项内容 -->
+		<result column="option_content" property="optionContent" />
+		<!-- 选项标识：A/B/C/D… -->
+		<result column="option_label" property="optionLabel" />
+		<!-- 是否正确项：1是 0否 -->
+		<result column="is_correct" property="isCorrect" />
+		<!-- 排序 -->
+		<result column="sort_order" property="sortOrder" />
+		<!-- 创建时间 -->
+		<result column="create_time" property="createTime" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		option_id,question_id,option_content,option_label,is_correct,sort_order,create_time
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.optionId!=null and query.optionId!=''">
+			and option_id= #{query.optionId}
+		</if>
+		<if test="query.questionId!=null and query.questionId!=''">
+			and question_id= #{query.questionId}
+		</if>
+		<if test="query.optionContent!=null and query.optionContent!=''">
+			and option_content= #{query.optionContent}
+		</if>
+		<if test="query.optionLabel!=null and query.optionLabel!=''">
+			and option_label= #{query.optionLabel}
+		</if>
+		<if test="query.isCorrect!=null">
+			and is_correct= #{query.isCorrect}
+		</if>
+		<if test="query.sortOrder!=null">
+			and sort_order= #{query.sortOrder}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.optionIdFuzzy != null and query.optionIdFuzzy != ''">
+			and option_id like concat('%',#{query.optionIdFuzzy},'%')
+		</if>
+		<if test="query.questionIdFuzzy != null and query.questionIdFuzzy != ''">
+			and question_id like concat('%',#{query.questionIdFuzzy},'%')
+		</if>
+		<if test="query.optionContentFuzzy != null and query.optionContentFuzzy != ''">
+			and option_content like concat('%',#{query.optionContentFuzzy},'%')
+		</if>
+		<if test="query.optionLabelFuzzy != null and query.optionLabelFuzzy != ''">
+			and option_label like concat('%',#{query.optionLabelFuzzy},'%')
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from question_option<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from question_option<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.QuestionOption">
+
+			INSERT INTO question_option 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.optionId!=null">
+				option_id,
+			</if>
+			<if test="bean.questionId!=null">
+				question_id,
+			</if>
+			<if test="bean.optionContent!=null">
+				option_content,
+			</if>
+			<if test="bean.optionLabel!=null">
+				option_label,
+			</if>
+			<if test="bean.isCorrect!=null">
+				is_correct,
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.optionId!=null">
+				#{bean.optionId},
+			</if>
+			<if test="bean.questionId!=null">
+				#{bean.questionId},
+			</if>
+			<if test="bean.optionContent!=null">
+				#{bean.optionContent},
+			</if>
+			<if test="bean.optionLabel!=null">
+				#{bean.optionLabel},
+			</if>
+			<if test="bean.isCorrect!=null">
+				#{bean.isCorrect},
+			</if>
+			<if test="bean.sortOrder!=null">
+				#{bean.sortOrder},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.QuestionOption">
+			INSERT INTO question_option 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.optionId!=null">
+				option_id,
+			</if>
+			<if test="bean.questionId!=null">
+				question_id,
+			</if>
+			<if test="bean.optionContent!=null">
+				option_content,
+			</if>
+			<if test="bean.optionLabel!=null">
+				option_label,
+			</if>
+			<if test="bean.isCorrect!=null">
+				is_correct,
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.optionId!=null">
+				#{bean.optionId},
+			</if>
+			<if test="bean.questionId!=null">
+				#{bean.questionId},
+			</if>
+			<if test="bean.optionContent!=null">
+				#{bean.optionContent},
+			</if>
+			<if test="bean.optionLabel!=null">
+				#{bean.optionLabel},
+			</if>
+			<if test="bean.isCorrect!=null">
+				#{bean.isCorrect},
+			</if>
+			<if test="bean.sortOrder!=null">
+				#{bean.sortOrder},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.optionContent!=null">
+				 option_content = values(option_content),
+			</if>
+			<if test="bean.isCorrect!=null">
+				 is_correct = values(is_correct),
+			</if>
+			<if test="bean.sortOrder!=null">
+				 sort_order = values(sort_order),
+			</if>
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.QuestionOption" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO question_option (option_id,question_id,option_content,option_label,is_correct,sort_order,create_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.optionId},#{item.questionId},#{item.optionContent},#{item.optionLabel},#{item.isCorrect},#{item.sortOrder},#{item.createTime})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.QuestionOption" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO question_option (option_id,question_id,option_content,option_label,is_correct,sort_order,create_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.optionId},#{item.questionId},#{item.optionContent},#{item.optionLabel},#{item.isCorrect},#{item.sortOrder},#{item.createTime})
+		</foreach>
+			on DUPLICATE key update
+			option_id =values(option_id),question_id =values(question_id),option_content =values(option_content),option_label =values(option_label),is_correct =values(is_correct),sort_order =values(sort_order),create_time =values(create_time)
+	</insert>
+
+			<!--通过OptionId查询-->
+	<select id="selectByOptionId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from question_option where option_id =#{optionId} 
+	</select>
+
+			<!--通过OptionId删除-->
+	<delete id="deleteByOptionId">
+		delete from question_option where option_id =#{optionId} 
+	</delete>
+
+			<!--通过OptionId修改-->
+	<update id="updateByOptionId" parameterType="com.smart.campus.entity.po.QuestionOption">
+		update question_option
+		<set>
+			<if test="bean.optionId!=null">
+				option_id=#{bean.optionId},
+			</if>
+			<if test="bean.questionId!=null">
+				question_id=#{bean.questionId},
+			</if>
+			<if test="bean.optionContent!=null">
+				option_content=#{bean.optionContent},
+			</if>
+			<if test="bean.optionLabel!=null">
+				option_label=#{bean.optionLabel},
+			</if>
+			<if test="bean.isCorrect!=null">
+				is_correct=#{bean.isCorrect},
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order=#{bean.sortOrder},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+		</set>
+		 where option_id =#{optionId} 
+	</update>
+
+			<!--通过QuestionId批量删除-->
+	<delete id="deleteByQuestionId">
+		delete from question_option where question_id =#{questionId}
+	</delete>
+
+			<!--通过QuestionIdAndOptionLabel查询-->
+	<select id="selectByQuestionIdAndOptionLabel" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from question_option where question_id =#{questionId}  and option_label =#{optionLabel} 
+	</select>
+
+			<!--通过QuestionIdAndOptionLabel删除-->
+	<delete id="deleteByQuestionIdAndOptionLabel">
+		delete from question_option where question_id =#{questionId}  and option_label =#{optionLabel} 
+	</delete>
+
+			<!--通过QuestionIdAndOptionLabel修改-->
+	<update id="updateByQuestionIdAndOptionLabel" parameterType="com.smart.campus.entity.po.QuestionOption">
+		update question_option
+		<set>
+			<if test="bean.optionId!=null">
+				option_id=#{bean.optionId},
+			</if>
+			<if test="bean.questionId!=null">
+				question_id=#{bean.questionId},
+			</if>
+			<if test="bean.optionContent!=null">
+				option_content=#{bean.optionContent},
+			</if>
+			<if test="bean.optionLabel!=null">
+				option_label=#{bean.optionLabel},
+			</if>
+			<if test="bean.isCorrect!=null">
+				is_correct=#{bean.isCorrect},
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order=#{bean.sortOrder},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+		</set>
+		 where question_id =#{questionId}  and option_label =#{optionLabel} 
+	</update>
+
+</mapper>

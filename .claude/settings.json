@@ -75,7 +75,25 @@
       "Bash(redis-cli -a 123456 --no-auth-warning set smart-campus:resource:play:testticket456 d1b8477f69a94cd4a2b56296c915f909 EX 7200)",
       "Bash(curl -s --limit-rate 50k --max-time 200 -o /tmp/stream_body3.bin \"http://localhost:6061/api/resourceInfo/stream?ticket=testticket456\" -w \"code=%{http_code} downloaded=%{size_download} time=%{time_total}\\\\n\")",
       "Bash(echo \"mvn_exit=$?\")",
-      "Bash(curl -s --limit-rate 300k --max-time 200 -o /tmp/stream_body5.bin \"http://localhost:6062/api/resourceInfo/stream?ticket=testticket123\" -w \"code=%{http_code} downloaded=%{size_download} time=%{time_total}\\\\n\")"
+      "Bash(curl -s --limit-rate 300k --max-time 200 -o /tmp/stream_body5.bin \"http://localhost:6062/api/resourceInfo/stream?ticket=testticket123\" -w \"code=%{http_code} downloaded=%{size_download} time=%{time_total}\\\\n\")",
+      "Bash(grep -rn \"exercise\\\\|paper\\\\|exam\\\\|teach\" smart-campus-front/smart-campus-front-admin/src/router/*.js)",
+      "Bash(grep -n \"annotation.Resource\" smart-campus-common/src/main/java/com/smart/campus/service/impl/*.java)",
+      "Bash(mysql -uroot -p123456 -e \"use \\\\`smart-campus\\\\`; select user_id,username,role_type,status from sys_user limit 10;\")",
+      "Bash(command -v redis-cli)",
+      "Bash(mysql -uroot -p123456 -N -e \"use \\\\`smart-campus\\\\`; select username,password from sys_user;\")",
+      "Bash(java -jar smart-campus-admin/target/smart-campus-admin-1.0.0.jar)",
+      "Bash(echo \"started $!\")",
+      "Bash(curl -s -X POST http://localhost:6061/api/questionInfo/loadDataList -H \"Content-Type: application/json\" -H \"adminToken: testtoken\" -d '{\"pageNo\":1,\"pageSize\":15}')",
+      "Bash(curl -s -X POST http://localhost:6061/api/questionInfo/add -H \"Content-Type: application/json; charset=utf-8\" -H \"adminToken: testtoken\" -d '{\"questionType\":2,\"questionContent\":\"multi test question\",\"difficulty\":2,\"defaultScore\":5,\"options\":[{\"optionContent\":\"A item\",\"isCorrect\":1},{\"optionContent\":\"B item\",\"isCorrect\":0}]}')",
+      "Bash(curl -s -X POST http://localhost:6061/api/questionInfo/add -H \"Content-Type: application/json; charset=utf-8\" -H \"adminToken: testtoken\" -d '{\"questionType\":3,\"questionContent\":\"earth is round\",\"difficulty\":1,\"defaultScore\":2,\"answer\":\"正确\"}')",
+      "Bash(curl -s -X POST http://localhost:6061/api/questionInfo/add -H \"Content-Type: application/json; charset=utf-8\" -H \"adminToken: testtoken\" -d '{\"questionType\":4,\"questionContent\":\"describe tcp handshake\",\"difficulty\":3,\"defaultScore\":10,\"answer\":\"SYN, SYN-ACK, ACK\"}')",
+      "Bash(curl -s -X POST http://localhost:6061/api/questionInfo/add -H \"Content-Type: application/json; charset=utf-8\" -H \"adminToken: testtoken\" -d '{\"questionType\":3,\"questionContent\":\"earth is round v2\",\"difficulty\":1,\"defaultScore\":2,\"answer\":\"\\\\u6b63\\\\u786e\"}')",
+      "Bash(curl -s -X POST http://localhost:6061/api/questionInfo/add -H \"Content-Type: application/json; charset=utf-8\" -H \"adminToken: testtoken\" -d '{\"questionType\":3,\"questionContent\":\"bad judge\",\"difficulty\":1,\"defaultScore\":2,\"answer\":\"yes\"}')",
+      "Bash(mysql -uroot -p123456 -N -e \"select 'question_info', count\\(*\\) from \\\\`smart-campus\\\\`.question_info union all select 'question_option', count\\(*\\) from \\\\`smart-campus\\\\`.question_option;\")",
+      "Bash(grep -rn -- \"--color-\" \"d:/vibe-coding/smart-campus/smart-campus-front/smart-campus-front-admin/src\" --include=*.scss --include=*.css -h)",
+      "Bash(mysql -uroot -p123456 -h127.0.0.1 smart-campus -e \"show tables;\")",
+      "Bash(mysql -uroot -p123456 -h127.0.0.1 smart-campus -e \"show create table resource_info\\\\G\")",
+      "Bash(mysql -uroot -p123456 -h127.0.0.1 smart-campus -e \"show create table sys_user\\\\G\")"
     ],
     "additionalDirectories": [
       "d:\\vibe-coding"
