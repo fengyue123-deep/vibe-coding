@@ -79,7 +79,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['update:modelValue', 'cancel'])
+const emit = defineEmits(['update:modelValue', 'cancel', 'open', 'opened', 'close', 'closed'])
 
 const dialogVisible = computed({
   get: () => props.modelValue,
@@ -120,6 +120,10 @@ function handleClose() {
       :show-close="showClose"
       :close-on-click-modal="closeOnClickModal"
       :draggable="draggable"
+      @open="emit('open')"
+      @opened="emit('opened')"
+      @close="emit('close')"
+      @closed="emit('closed')"
     >
       <!-- 标题区 -->
       <template #header="{ close }">
@@ -131,8 +135,8 @@ function handleClose() {
       <!-- 内容区 -->
       <slot />
 
-      <!-- 底部按钮区 -->
-      <template #footer>
+      <!-- 底部按钮区：无取消按钮且无自定义 footer 时不渲染，避免留白 -->
+      <template v-if="showCancel || $slots.footer" #footer>
         <div class="base-dialog-footer">
           <el-button v-if="showCancel" link @click="handleCancel">{{ cancelText }}</el-button>
           <slot name="footer" :close="handleClose" :cancel="handleCancel" />

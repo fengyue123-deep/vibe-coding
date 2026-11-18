@@ -155,11 +155,13 @@ export function getResourceCover(resourceId) {
 }
 
 // 下载文件（二进制响应）
+// 大视频下载耗时远超默认 15 秒超时，timeout: 0 表示不限制，避免中途被中断
 export function downloadResource(resourceId) {
   return request({
     url: '/resourceInfo/download',
     method: 'get',
     params: { resourceId },
-    responseType: 'blob'
+    responseType: 'blob',
+    timeout: 0
   })
 }

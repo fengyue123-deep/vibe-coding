@@ -1,9 +1,10 @@
 <script setup>
-import { nextTick, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import Artplayer from 'artplayer'
 import Hls from 'hls.js'
 import { ElMessage } from 'element-plus'
 
+import BaseDialog from '@/components/BaseDialog.vue'
 import { getResourcePlayTicket } from '@/api/resource'
 
 const props = defineProps({
@@ -18,6 +19,11 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue'])
+
+const dialogVisible = computed({
+  get: () => props.modelValue,
+  set: (val) => emit('update:modelValue', val)
+})
 
 const playerRef = ref(null)
 const loading = ref(false)
@@ -102,27 +108,103 @@ onBeforeUnmount(destroyPlayer)
 </script>
 
 <template>
-  <el-dialog
-    :model-value="modelValue"
+  <BaseDialog
+    v-model="dialogVisible"
+    class="video-player-dialog"
     :title="row?.resourceName || '视频播放'"
-    width="900px"
-    top="6vh"
-    append-to-body
-    destroy-on-close
-    @update:model-value="emit('update:modelValue', $event)"
+    width="80%"
+    top="10vh"
+    :show-cancel="false"
+    :show-close="false"
+    :draggable="false"
+    :close-on-click-modal="true"
+    content-padding="0"
     @opened="initPlayer"
     @close="destroyPlayer"
   >
-    <div ref="playerRef" v-loading="loading" class="video-player"></div>
-  </el-dialog>
+    <div class="video-shell">
+      <div ref="playerRef" v-loading="loading" class="video-player"></div>
+      <!-- 悬浮标题与关闭按钮，代替弹窗标题栏，实现无边框效果 -->
+      <div class="video-topbar">
+        <span class="video-title" :title="row?.resourceName">{{ row?.resourceName || '视频播放' }}</span>
+        <el-button class="video-close" circle text @click="dialogVisible = false">
+          <el-icon><Close /></el-icon>
+        </el-button>
+      </div>
+    </div>
+  </BaseDialog>
 </template>
 
 <style scoped lang="scss">
-.video-player {
-  width: 100%;
-  height: 500px;
-  background: #000;
-  border-radius: var(--radius-base);
-  overflow: hidden;
+// 视频弹窗：无标题栏、无圆角、无阴影，黑底直角铺满，占据屏幕 80% 宽高
+.video-player-dialog {
+  :deep(.el-dialog) {
+    height: 80vh;
+    padding: 0;
+    border-radius: 0;
+    background: #000;
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  // 隐藏默认标题栏，改用视频上的悬浮标题
+  :deep(.el-dialog__header) {
+    display: none;
+  }
+
+  :deep(.el-dialog__body) {
+    height: 100%;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .video-shell {
+    position: relative;
+    height: 100%;
+    min-height: 0;
+    background: #000;
+  }
+
+  .video-player {
+    width: 100%;
+    height: 100%;
+    background: #000;
+  }
+
+  .video-topbar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    // 顶部渐隐，避免文字压在画面上看不清
+    background: linear-gradient(rgba(0, 0, 0, 0.6), transparent);
+    pointer-events: none;
+
+    .video-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 14px;
+      color: #fff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+    }
+
+    .video-close {
+      flex-shrink: 0;
+      color: #fff;
+      background: rgba(0, 0, 0, 0.35);
+      pointer-events: auto;
+
+      &:hover {
+        background: rgba(0, 0, 0, 0.6);
+      }
+    }
+  }
 }
 </style>

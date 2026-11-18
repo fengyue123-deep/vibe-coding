@@ -34,13 +34,14 @@ const emit = defineEmits(['page-change', 'selection-change', 'view', 'edit', 'do
 
 const tableRef = ref(null)
 
-// ---------- 视频封面 ----------
+// ---------- 视频 / 图片封面 ----------
 // 封面接口带登录鉴权，不能直接作为 <img src>：先拉取 Blob，再生成临时 URL
 const coverMap = reactive({})
 let coverLoadToken = 0
 
+// 视频为 ffmpeg 截图封面，图片为缩略封面，均可点击放大预览
 function isCoverAvailable(row) {
-  return row?.resourceType === 1 && row?.status === 3 && !!row?.coverPath
+  return (row?.resourceType === 1 || row?.resourceType === 2) && row?.status === 3 && !!row?.coverPath
 }
 
 function getRowIcon(row) {
@@ -167,16 +168,21 @@ defineExpose({
   >
     <template #name="{ row }">
       <div class="resource-name">
-        <el-image
-          class="resource-icon"
-          :class="{ 'is-cover': !!coverMap[row.resourceId] }"
-          :src="getRowIcon(row)"
-          :fit="coverMap[row.resourceId] ? 'cover' : 'contain'"
-          :preview-src-list="getPreviewList(row)"
-          preview-teleported
-          hide-on-click-modal
-          :alt="row.resourceName"
-        />
+        <span class="resource-icon-box" :class="{ 'has-cover': !!coverMap[row.resourceId] }">
+          <el-image
+            class="resource-icon"
+            :src="getRowIcon(row)"
+            :fit="coverMap[row.resourceId] ? 'cover' : 'contain'"
+            :preview-src-list="getPreviewList(row)"
+            preview-teleported
+            hide-on-click-modal
+            :alt="row.resourceName"
+          />
+          <!-- 有封面时悬停显示小眼睛，提示可点击预览 -->
+          <span v-if="coverMap[row.resourceId]" class="resource-icon-eye">
+            <el-icon><View /></el-icon>
+          </span>
+        </span>
         <span
           class="resource-name-text"
           :class="{ 'is-playable': isPlayableVideo(row) }"
@@ -213,18 +219,45 @@ defineExpose({
   gap: 8px;
   min-width: 0;
 
-  .resource-icon {
+  .resource-icon-box {
+    position: relative;
     flex-shrink: 0;
-    width: 26px;
-    height: 26px;
-    border-radius: 3px;
+    width: 40px;
+    height: 40px;
+    border-radius: 4px;
     overflow: hidden;
 
-    // 视频封面按正方形裁切，比缩略的横向画面更易辨认；点击可放大预览
-    &.is-cover {
+    // 视频 / 图片封面按正方形裁切，比类型图标更易辨认
+    &.has-cover {
       cursor: zoom-in;
       background: var(--color-border);
+
+      // 悬停时压暗封面并显示小眼睛，点击打开 el-image 预览
+      .resource-icon-eye {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        color: #fff;
+        background: rgba(0, 0, 0, 0.45);
+        opacity: 0;
+        transition: opacity 0.15s;
+        // 不拦截点击，交给 el-image 触发预览
+        pointer-events: none;
+      }
+
+      &:hover .resource-icon-eye {
+        opacity: 1;
+      }
     }
+  }
+
+  .resource-icon {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   .resource-name-text {

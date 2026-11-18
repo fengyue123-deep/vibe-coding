@@ -68,6 +68,20 @@ const formRef = ref(null)
 const uploadRef = ref(null)
 // 重新上传选择的新文件（原始 File 对象）
 const newFile = ref(null)
+
+// 重命名时只展示主名称，扩展名不参与编辑，保存时再补回
+function stripExtension(name, ext) {
+  if (!name) return ''
+  if (ext && name.toLowerCase().endsWith('.' + ext.toLowerCase())) {
+    return name.slice(0, -(ext.length + 1))
+  }
+  return name
+}
+
+function appendExtension(name, ext) {
+  if (!ext || !name) return name
+  return name.toLowerCase().endsWith('.' + ext.toLowerCase()) ? name : `${name}.${ext}`
+}
 const form = reactive({
   resourceName: '',
   resourceType: 1,
@@ -94,7 +108,7 @@ watch(
     newFile.value = null
     uploadRef.value?.clearFiles()
     Object.assign(form, {
-      resourceName: props.row.resourceName,
+      resourceName: stripExtension(props.row.resourceName, props.row.fileExt),
       resourceType: props.row.resourceType,
       parentId: props.row.parentId,
       description: props.row.description || ''
@@ -121,7 +135,7 @@ async function handleSubmit() {
   await formRef.value.validate()
   emit('success', {
     resourceId: props.row.resourceId,
-    resourceName: form.resourceName.trim(),
+    resourceName: appendExtension(form.resourceName.trim(), props.row.fileExt),
     resourceType: form.resourceType,
     parentId: form.parentId || '0',
     description: form.description,

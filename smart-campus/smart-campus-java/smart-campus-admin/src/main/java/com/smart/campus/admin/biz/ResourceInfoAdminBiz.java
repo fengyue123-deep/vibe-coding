@@ -2,6 +2,7 @@ package com.smart.campus.admin.biz;
 
 import com.smart.campus.admin.component.ResourceStorageComponent;
 import com.smart.campus.admin.context.AdminLoginContext;
+import com.smart.campus.admin.utils.MediaUtils;
 import com.smart.campus.admin.entity.dto.ResourceDirectorySaveDTO;
 import com.smart.campus.admin.entity.dto.ResourceFileUpdateDTO;
 import com.smart.campus.admin.entity.dto.ResourceSortDTO;
@@ -390,19 +391,51 @@ public class ResourceInfoAdminBiz {
             throw new BusinessException(ResponseCodeEnum.CODE_500.getCode(), "文件保存失败，请稍后重试");
         }
 
+        // 图片重新上传后同步重建缩略封面，失败时退回原图，列表仍可展示与预览
+        String coverRelativePath = null;
+        if (Integer.valueOf(2).equals(exist.getResourceType())) {
+            coverRelativePath = regenerateImageCover(exist.getResourceId(), newRelativePath);
+        }
+
         ResourceInfo bean = new ResourceInfo();
         bean.setOriginalName(originalName);
         bean.setResourcePath(newRelativePath);
         bean.setFileSize(file.getSize());
         bean.setFileExt(fileExt);
         bean.setMimeType(file.getContentType());
+        bean.setCoverPath(coverRelativePath);
         bean.setStatus(STATUS_SUCCESS);
         bean.setDuration(0);
         bean.setUpdateTime(new Date());
         resourceInfoService.updateByResourceId(bean, exist.getResourceId());
 
-        // 数据库更新成功后再清理旧文件
+        // 数据库更新成功后再清理旧文件与旧封面（新封面同月同名时复用，不能删除）
         resourceStorage.deleteRelativeFile(exist.getResourcePath());
+        if (StringUtils.hasText(exist.getCoverPath())
+                && !exist.getCoverPath().equals(exist.getResourcePath())
+                && !exist.getCoverPath().equals(coverRelativePath)) {
+            resourceStorage.deleteRelativeFile(exist.getCoverPath());
+        }
+    }
+
+    /**
+     * 重新生成图片缩略封面，返回封面相对路径；生成失败退回原图路径
+     */
+    private String regenerateImageCover(String resourceId, String imageRelativePath) {
+        Path imageFile = resourceStorage.resolveFile(imageRelativePath);
+        if (imageFile == null || imageFile.getParent() == null) {
+            return imageRelativePath;
+        }
+        String coverName = resourceId + "_cover.jpg";
+        Path coverFile = imageFile.getParent().resolve(coverName);
+        try {
+            MediaUtils.generateImageCover(imageFile, coverFile);
+            String dir = imageRelativePath.substring(0, imageRelativePath.lastIndexOf('/') + 1);
+            return dir + coverName;
+        } catch (Exception e) {
+            logger.warn("图片封面生成失败：{}", resourceId, e);
+            return imageRelativePath;
+        }
     }
 
     /**
@@ -417,6 +450,10 @@ public class ResourceInfoAdminBiz {
             resourceStorage.deleteDirectoryQuietly(videoFile == null ? null : videoFile.getParent());
         } else {
             resourceStorage.deleteRelativeFile(exist.getResourcePath());
+            // 图片封面单独存放时一并清理
+            if (StringUtils.hasText(exist.getCoverPath()) && !exist.getCoverPath().equals(exist.getResourcePath())) {
+                resourceStorage.deleteRelativeFile(exist.getCoverPath());
+            }
         }
     }
 
@@ -440,7 +477,7 @@ public class ResourceInfoAdminBiz {
     }
 
     /**
-     * 获取视频封面文件（处理完成后由 ffmpeg 生成）
+     * 获取资源封面文件（视频由 ffmpeg 截图生成，图片为缩略图或原图兜底）
      */
     public ResourceDownloadVO getCoverFile(String resourceId) throws BusinessException {
         ResourceInfo exist = requireFile(resourceId);
@@ -451,7 +488,8 @@ public class ResourceInfoAdminBiz {
         if (path == null || !Files.exists(path)) {
             throw new BusinessException(ResponseCodeEnum.CODE_404.getCode(), "资源封面不存在");
         }
-        return new ResourceDownloadVO(new FileSystemResource(path), "cover.jpg", "image/jpeg");
+        String fileName = path.getFileName().toString();
+        return new ResourceDownloadVO(new FileSystemResource(path), fileName, resolveImageContentType(fileName));
     }
 
     /**
@@ -562,6 +600,29 @@ public class ResourceInfoAdminBiz {
                 return "video/mp4";
             default:
                 return "application/octet-stream";
+        }
+    }
+
+    /**
+     * 图片 MIME 类型：按封面文件扩展名（图片封面失败时会退回原图）
+     */
+    private String resolveImageContentType(String fileName) {
+        switch (getExtension(fileName)) {
+            case "png":
+                return "image/png";
+            case "gif":
+                return "image/gif";
+            case "webp":
+                return "image/webp";
+            case "bmp":
+                return "image/bmp";
+            case "svg":
+                return "image/svg+xml";
+            case "tif":
+            case "tiff":
+                return "image/tiff";
+            default:
+                return "image/jpeg";
         }
     }
 

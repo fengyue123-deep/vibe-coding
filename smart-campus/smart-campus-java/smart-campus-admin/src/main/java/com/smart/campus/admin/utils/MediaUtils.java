@@ -3,6 +3,15 @@ package com.smart.campus.admin.utils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.imageio.IIOImage;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageOutputStream;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -42,6 +51,16 @@ public final class MediaUtils {
      * 异常时回显的输出尾部长度
      */
     private static final int TAIL_LENGTH = 1000;
+
+    /**
+     * 图片封面最长边（像素），原图更大时按比例缩小
+     */
+    private static final int IMAGE_COVER_MAX_SIDE = 1280;
+
+    /**
+     * 图片封面 JPEG 压缩质量
+     */
+    private static final float IMAGE_COVER_QUALITY = 0.85f;
 
     private MediaUtils() {
     }
@@ -98,6 +117,74 @@ public final class MediaUtils {
         List<String> fallback = new ArrayList<>(command);
         fallback.set(fallback.indexOf("00:00:01"), "00:00:00");
         execute(fallback, TRANSCODE_TIMEOUT_MINUTES);
+    }
+
+    /**
+     * 生成图片封面：最长边超过阈值时等比缩小，统一输出 JPEG
+     */
+    public static void generateImageCover(Path imageFile, Path coverFile) throws IOException {
+        BufferedImage source = ImageIO.read(imageFile.toFile());
+        if (source == null) {
+            throw new IOException("无法解析图片：" + imageFile);
+        }
+        writeJpeg(scaleImage(source), coverFile);
+    }
+
+    /**
+     * 等比缩小图片，保持最长边不超过阈值
+     */
+    private static BufferedImage scaleImage(BufferedImage source) {
+        int width = source.getWidth();
+        int height = source.getHeight();
+        int maxSide = Math.max(width, height);
+        if (maxSide <= IMAGE_COVER_MAX_SIDE) {
+            return source;
+        }
+        double ratio = (double) IMAGE_COVER_MAX_SIDE / maxSide;
+        int targetWidth = Math.max(1, (int) Math.round(width * ratio));
+        int targetHeight = Math.max(1, (int) Math.round(height * ratio));
+        BufferedImage scaled = new BufferedImage(targetWidth, targetHeight, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = scaled.createGraphics();
+        try {
+            // 透明背景（PNG/WebP）转 JPEG 时填白，避免出现黑底
+            graphics.setColor(Color.WHITE);
+            graphics.fillRect(0, 0, targetWidth, targetHeight);
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            graphics.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+            graphics.drawImage(source, 0, 0, targetWidth, targetHeight, null);
+        } finally {
+            graphics.dispose();
+        }
+        return scaled;
+    }
+
+    /**
+     * 按指定压缩质量写出 JPEG（JPEG 不支持透明通道，先转 RGB 并填白）
+     */
+    private static void writeJpeg(BufferedImage image, Path coverFile) throws IOException {
+        BufferedImage rgb = image;
+        if (image.getType() != BufferedImage.TYPE_INT_RGB) {
+            rgb = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB);
+            Graphics2D graphics = rgb.createGraphics();
+            try {
+                graphics.setColor(Color.WHITE);
+                graphics.fillRect(0, 0, image.getWidth(), image.getHeight());
+                graphics.drawImage(image, 0, 0, null);
+            } finally {
+                graphics.dispose();
+            }
+        }
+        ImageWriter writer = ImageIO.getImageWritersByFormatName("jpeg").next();
+        ImageWriteParam param = writer.getDefaultWriteParam();
+        param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+        param.setCompressionQuality(IMAGE_COVER_QUALITY);
+        Files.createDirectories(coverFile.getParent());
+        try (ImageOutputStream output = ImageIO.createImageOutputStream(coverFile.toFile())) {
+            writer.setOutput(output);
+            writer.write(null, new IIOImage(rgb, null, null), param);
+        } finally {
+            writer.dispose();
+        }
     }
 
     /**

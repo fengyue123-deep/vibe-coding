@@ -53,6 +53,8 @@ public class ResourceUploadAdminBiz {
 
     private static final Integer RESOURCE_TYPE_VIDEO = 1;
 
+    private static final Integer RESOURCE_TYPE_IMAGE = 2;
+
     /**
      * 状态:1上传中 2转码中 3上传成功 4转码失败 5上传失败
      */
@@ -255,7 +257,7 @@ public class ResourceUploadAdminBiz {
     }
 
     /**
-     * 异步处理已上传完成的文件：视频切割 HLS 并生成封面，所有文件按月归档到正式目录
+     * 异步处理已上传完成的文件：视频切割 HLS 并生成封面，图片生成缩略封面，所有文件按月归档到正式目录
      */
     public void processTask(String resourceId) {
         ResourceInfo po = resourceInfoService.getByResourceId(resourceId);
@@ -263,6 +265,7 @@ public class ResourceUploadAdminBiz {
             return;
         }
         boolean video = RESOURCE_TYPE_VIDEO.equals(po.getResourceType());
+        boolean image = RESOURCE_TYPE_IMAGE.equals(po.getResourceType());
         Path tempFile = resourceStorage.mergedTempFile(resourceId, po.getFileExt());
         if (!Files.exists(tempFile)) {
             logger.warn("资源处理失败，临时文件不存在：{}", resourceId);
@@ -298,6 +301,17 @@ public class ResourceUploadAdminBiz {
                 Path formalFile = monthDir.resolve(resourceId + extPart);
                 Files.copy(tempFile, formalFile, StandardCopyOption.REPLACE_EXISTING);
                 relativePath = month + "/" + resourceId + extPart;
+                if (image) {
+                    // 图片生成缩略封面，失败时退回原图，列表仍可展示与预览
+                    String coverName = resourceId + "_cover.jpg";
+                    try {
+                        MediaUtils.generateImageCover(formalFile, monthDir.resolve(coverName));
+                        coverRelativePath = month + "/" + coverName;
+                    } catch (Exception e) {
+                        logger.warn("图片封面生成失败：{}", resourceId, e);
+                        coverRelativePath = relativePath;
+                    }
+                }
             }
 
             ResourceInfo bean = new ResourceInfo();
