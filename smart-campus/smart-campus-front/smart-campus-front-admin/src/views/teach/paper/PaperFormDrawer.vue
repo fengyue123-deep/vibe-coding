@@ -9,6 +9,7 @@ import { addPaper, updatePaper, getPaperDetail } from '@/api/paper'
 import { loadQuestionDetailList } from '@/api/question'
 import { QUESTION_TYPES, questionTypeLabel, questionTypeTag } from '../exercise/questionMeta'
 import { PAPER_TYPES, groupIndexLabel, formatScore } from './paperMeta'
+import { exportPaperPdf } from './paperExport'
 
 const props = defineProps({
   // 显示开关
@@ -337,6 +338,27 @@ function buildPayload() {
   }
 }
 
+// ---------- 导出 PDF（打印面板另存为 PDF） ----------
+function handleExportPdf() {
+  const ok = exportPaperPdf({
+    paperName: form.paperName,
+    previewMeta: previewMeta.value,
+    description: form.description,
+    groups: groups.value.map((group) => ({
+      groupName: group.groupName,
+      questions: group.questions.map((item) => ({
+        questionType: item.questionType,
+        questionContent: item.questionContent,
+        score: item.score,
+        options: item.options
+      }))
+    }))
+  })
+  if (!ok) {
+    ElMessage.warning('浏览器拦截了新窗口，请允许弹出窗口后重试')
+  }
+}
+
 async function handleSubmit() {
   try {
     await formRef.value.validate()
@@ -580,6 +602,9 @@ async function handleSubmit() {
     <template #footer>
       <el-button v-if="!isView" type="primary" :loading="saving" @click="handleSubmit">
         保 存
+      </el-button>
+      <el-button v-else type="primary" :disabled="loading" @click="handleExportPdf">
+        <el-icon><Download /></el-icon>导出 PDF
       </el-button>
     </template>
 
