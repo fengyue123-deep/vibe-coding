@@ -151,10 +151,11 @@ function handleClose() {
     margin-bottom: 0;
   }
 
-  // 内容区撑满剩余高度，超出后内部滚动
+  // 内容区撑满剩余高度，超出后内部滚动；横向不出现滚动条
   :deep(.el-drawer__body) {
     flex: 1;
     min-height: 0;
+    overflow-x: hidden;
     overflow-y: auto;
     padding: var(--base-drawer-body-padding);
   }

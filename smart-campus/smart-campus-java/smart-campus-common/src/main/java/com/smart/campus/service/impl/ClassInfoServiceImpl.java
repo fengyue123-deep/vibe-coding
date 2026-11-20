@@ -117,6 +117,16 @@ public class ClassInfoServiceImpl implements ClassInfoService {
 	}
 
 	/**
+	 * 按班级ID集合批量查询
+	 */
+	public List<ClassInfo> findListByClassIds(List<Long> classIds){
+		if (classIds == null || classIds.isEmpty()){
+			return new java.util.ArrayList<>();
+		}
+		return this.classInfoMapper.selectByClassIds(classIds);
+	}
+
+	/**
 	 * 批量更新排序（拖拽排序）
 	*/
 	public Integer updateSortBatch(List<ClassInfo> listBean){

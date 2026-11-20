@@ -4,7 +4,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 
 import BaseDataTable from '@/components/BaseDataTable.vue'
 import PaperFormDrawer from './PaperFormDrawer.vue'
-import { loadPaperList, deletePaper } from '@/api/paper'
+import { loadPaperList, deletePaper, updatePaperStatus } from '@/api/paper'
 import { PAPER_TYPES, paperTypeLabel, paperTypeTag, formatScore } from './paperMeta'
 
 // ---------- 搜索条件 ----------
@@ -105,6 +105,18 @@ async function handleDelete(row) {
   loadList()
 }
 
+// 列表内切换启用 / 禁用：接口成功后再翻转开关
+async function handleStatusChange(row) {
+  const nextStatus = row.status === 1 ? 0 : 1
+  try {
+    await updatePaperStatus(row.paperId, nextStatus)
+    ElMessage.success(nextStatus === 1 ? '试卷已启用' : '试卷已禁用')
+    return true
+  } catch (e) {
+    return false
+  }
+}
+
 function handleDrawerSuccess() {
   drawerVisible.value = false
   loadList()
@@ -115,8 +127,9 @@ onMounted(loadList)
 
 <template>
   <div class="paper-page">
-    <!-- 搜索卡片（el-row / el-col 栅格布局） -->
-    <div class="card search-card">
+    <div class="page-main">
+      <!-- 搜索卡片（el-row / el-col 栅格布局） -->
+      <div class="card search-card">
       <div class="search-bar">
         <el-form :model="searchForm" label-width="80px" class="search-form" @submit.prevent>
           <el-row :gutter="16">
@@ -203,9 +216,12 @@ onMounted(loadList)
           {{ row.paperType === 2 ? formatScore(row.passScore) : '-' }}
         </template>
         <template #status="{ row }">
-          <el-tag :type="row.status === 1 ? 'success' : 'danger'" effect="light">
-            {{ row.status === 1 ? '启用' : '禁用' }}
-          </el-tag>
+          <el-switch
+            v-model="row.status"
+            :active-value="1"
+            :inactive-value="0"
+            :before-change="() => handleStatusChange(row)"
+          />
         </template>
         <template #operation="{ row }">
           <el-button link type="primary" @click="handleView(row)">查看</el-button>
@@ -213,6 +229,8 @@ onMounted(loadList)
           <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
         </template>
       </BaseDataTable>
+    </div>
+
     </div>
 
     <!-- 试卷编排抽屉 -->
@@ -229,8 +247,16 @@ onMounted(loadList)
 .paper-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
   height: 100%;
+
+  // 列表主体单独成列，避免零高度的抽屉根节点参与 gap 计算
+  .page-main {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 16px;
+  }
 
   .card {
     background: var(--color-white);

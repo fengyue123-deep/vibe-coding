@@ -81,4 +81,9 @@ public interface ResourceInfoService {
 	*/
 	Integer updateSortBatch(List<ResourceInfo> listBean);
 
+	/**
+	 * 按资源ID集合批量查询
+	*/
+	List<ResourceInfo> findListByResourceIds(List<String> resourceIds);
+
 }

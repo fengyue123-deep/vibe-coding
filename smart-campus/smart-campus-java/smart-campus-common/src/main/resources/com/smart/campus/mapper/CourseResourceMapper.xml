@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.CourseResourceMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.CourseResource">
+		<!-- 主键(UUID) -->
+		<id column="id" property="id" />
+		<!-- 课程ID（course_info.course_id） -->
+		<result column="course_id" property="courseId" />
+		<!-- 所属课时ID；NULL表示课程级资源 -->
+		<result column="lesson_id" property="lessonId" />
+		<!-- 资源类型：1视频 2课件 3课后习题 -->
+		<result column="resource_type" property="resourceType" />
+		<!-- 是否是主资源1:是 0:不是 -->
+		<result column="is_primary" property="isPrimary" />
+		<!-- 资源ID：视频/课件=resource_info.resource_id，课后习题=paper_info.paper_id -->
+		<result column="resource_id" property="resourceId" />
+		<!-- 资源排序 -->
+		<result column="sort_order" property="sortOrder" />
+		<!-- 创建时间 -->
+		<result column="create_time" property="createTime" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		id,course_id,lesson_id,resource_type,is_primary,resource_id,sort_order,create_time
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.id!=null and query.id!=''">
+			and id= #{query.id}
+		</if>
+		<if test="query.courseId!=null and query.courseId!=''">
+			and course_id= #{query.courseId}
+		</if>
+		<if test="query.lessonId!=null and query.lessonId!=''">
+			and lesson_id= #{query.lessonId}
+		</if>
+		<if test="query.resourceType!=null">
+			and resource_type= #{query.resourceType}
+		</if>
+		<if test="query.isPrimary!=null">
+			and is_primary= #{query.isPrimary}
+		</if>
+		<if test="query.resourceId!=null and query.resourceId!=''">
+			and resource_id= #{query.resourceId}
+		</if>
+		<if test="query.sortOrder!=null">
+			and sort_order= #{query.sortOrder}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.idFuzzy != null and query.idFuzzy != ''">
+			and id like concat('%',#{query.idFuzzy},'%')
+		</if>
+		<if test="query.courseIdFuzzy != null and query.courseIdFuzzy != ''">
+			and course_id like concat('%',#{query.courseIdFuzzy},'%')
+		</if>
+		<if test="query.lessonIdFuzzy != null and query.lessonIdFuzzy != ''">
+			and lesson_id like concat('%',#{query.lessonIdFuzzy},'%')
+		</if>
+		<if test="query.resourceIdFuzzy != null and query.resourceIdFuzzy != ''">
+			and resource_id like concat('%',#{query.resourceIdFuzzy},'%')
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from course_resource<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from course_resource<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.CourseResource">
+
+			INSERT INTO course_resource 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.id!=null">
+				id,
+			</if>
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.lessonId!=null">
+				lesson_id,
+			</if>
+			<if test="bean.resourceType!=null">
+				resource_type,
+			</if>
+			<if test="bean.isPrimary!=null">
+				is_primary,
+			</if>
+			<if test="bean.resourceId!=null">
+				resource_id,
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.id!=null">
+				#{bean.id},
+			</if>
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.lessonId!=null">
+				#{bean.lessonId},
+			</if>
+			<if test="bean.resourceType!=null">
+				#{bean.resourceType},
+			</if>
+			<if test="bean.isPrimary!=null">
+				#{bean.isPrimary},
+			</if>
+			<if test="bean.resourceId!=null">
+				#{bean.resourceId},
+			</if>
+			<if test="bean.sortOrder!=null">
+				#{bean.sortOrder},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.CourseResource">
+			INSERT INTO course_resource 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.id!=null">
+				id,
+			</if>
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.lessonId!=null">
+				lesson_id,
+			</if>
+			<if test="bean.resourceType!=null">
+				resource_type,
+			</if>
+			<if test="bean.isPrimary!=null">
+				is_primary,
+			</if>
+			<if test="bean.resourceId!=null">
+				resource_id,
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.id!=null">
+				#{bean.id},
+			</if>
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.lessonId!=null">
+				#{bean.lessonId},
+			</if>
+			<if test="bean.resourceType!=null">
+				#{bean.resourceType},
+			</if>
+			<if test="bean.isPrimary!=null">
+				#{bean.isPrimary},
+			</if>
+			<if test="bean.resourceId!=null">
+				#{bean.resourceId},
+			</if>
+			<if test="bean.sortOrder!=null">
+				#{bean.sortOrder},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.courseId!=null">
+				 course_id = values(course_id),
+			</if>
+			<if test="bean.lessonId!=null">
+				 lesson_id = values(lesson_id),
+			</if>
+			<if test="bean.resourceType!=null">
+				 resource_type = values(resource_type),
+			</if>
+			<if test="bean.isPrimary!=null">
+				 is_primary = values(is_primary),
+			</if>
+			<if test="bean.resourceId!=null">
+				 resource_id = values(resource_id),
+			</if>
+			<if test="bean.sortOrder!=null">
+				 sort_order = values(sort_order),
+			</if>
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.CourseResource" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO course_resource (id,course_id,lesson_id,resource_type,is_primary,resource_id,sort_order,create_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.id},#{item.courseId},#{item.lessonId},#{item.resourceType},#{item.isPrimary},#{item.resourceId},#{item.sortOrder},#{item.createTime})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.CourseResource" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO course_resource (id,course_id,lesson_id,resource_type,is_primary,resource_id,sort_order,create_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.id},#{item.courseId},#{item.lessonId},#{item.resourceType},#{item.isPrimary},#{item.resourceId},#{item.sortOrder},#{item.createTime})
+		</foreach>
+			on DUPLICATE key update
+			id =values(id),course_id =values(course_id),lesson_id =values(lesson_id),resource_type =values(resource_type),is_primary =values(is_primary),resource_id =values(resource_id),sort_order =values(sort_order),create_time =values(create_time)
+	</insert>
+
+			<!--通过Id查询-->
+	<select id="selectById" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from course_resource where id =#{id} 
+	</select>
+
+			<!--通过Id删除-->
+	<delete id="deleteById">
+		delete from course_resource where id =#{id} 
+	</delete>
+
+			<!--通过Id修改-->
+	<update id="updateById" parameterType="com.smart.campus.entity.po.CourseResource">
+		update course_resource
+		<set>
+			<if test="bean.id!=null">
+				id=#{bean.id},
+			</if>
+			<if test="bean.courseId!=null">
+				course_id=#{bean.courseId},
+			</if>
+			<if test="bean.lessonId!=null">
+				lesson_id=#{bean.lessonId},
+			</if>
+			<if test="bean.resourceType!=null">
+				resource_type=#{bean.resourceType},
+			</if>
+			<if test="bean.isPrimary!=null">
+				is_primary=#{bean.isPrimary},
+			</if>
+			<if test="bean.resourceId!=null">
+				resource_id=#{bean.resourceId},
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order=#{bean.sortOrder},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+		</set>
+		 where id =#{id} 
+	</update>
+
+			<!--按课程ID删除全部资源关联-->
+	<delete id="deleteByCourseId">
+		delete from course_resource where course_id = #{courseId}
+	</delete>
+
+</mapper>

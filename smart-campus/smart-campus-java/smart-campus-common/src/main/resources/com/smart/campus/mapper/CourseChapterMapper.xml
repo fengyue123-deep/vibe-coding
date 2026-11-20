@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.CourseChapterMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.CourseChapter">
+		<!-- 章节ID(UUID) -->
+		<id column="chapter_id" property="chapterId" />
+		<!-- 所属课程ID（course_info.course_id） -->
+		<result column="course_id" property="courseId" />
+		<!-- 章节名称 -->
+		<result column="chapter_name" property="chapterName" />
+		<!-- 章节说明 -->
+		<result column="description" property="description" />
+		<!-- 章节排序 -->
+		<result column="sort_order" property="sortOrder" />
+		<!-- 创建时间 -->
+		<result column="create_time" property="createTime" />
+		<!-- 更新时间 -->
+		<result column="update_time" property="updateTime" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		chapter_id,course_id,chapter_name,description,sort_order,create_time,update_time
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.chapterId!=null and query.chapterId!=''">
+			and chapter_id= #{query.chapterId}
+		</if>
+		<if test="query.courseId!=null and query.courseId!=''">
+			and course_id= #{query.courseId}
+		</if>
+		<if test="query.chapterName!=null and query.chapterName!=''">
+			and chapter_name= #{query.chapterName}
+		</if>
+		<if test="query.description!=null and query.description!=''">
+			and description= #{query.description}
+		</if>
+		<if test="query.sortOrder!=null">
+			and sort_order= #{query.sortOrder}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+		<if test="query.updateTime!=null">
+			and update_time= #{query.updateTime}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.chapterIdFuzzy != null and query.chapterIdFuzzy != ''">
+			and chapter_id like concat('%',#{query.chapterIdFuzzy},'%')
+		</if>
+		<if test="query.courseIdFuzzy != null and query.courseIdFuzzy != ''">
+			and course_id like concat('%',#{query.courseIdFuzzy},'%')
+		</if>
+		<if test="query.chapterNameFuzzy != null and query.chapterNameFuzzy != ''">
+			and chapter_name like concat('%',#{query.chapterNameFuzzy},'%')
+		</if>
+		<if test="query.descriptionFuzzy != null and query.descriptionFuzzy != ''">
+			and description like concat('%',#{query.descriptionFuzzy},'%')
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.updateTimeStart != null and query.updateTimeStart != ''">
+			<![CDATA[ and update_time >= str_to_date(#{query.updateTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.updateTimeEnd != null and query.updateTimeEnd != ''">
+			<![CDATA[ and update_time < date_sub(str_to_date(#{query.updateTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from course_chapter<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from course_chapter<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.CourseChapter">
+
+			INSERT INTO course_chapter 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.chapterId!=null">
+				chapter_id,
+			</if>
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.chapterName!=null">
+				chapter_name,
+			</if>
+			<if test="bean.description!=null">
+				description,
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.chapterId!=null">
+				#{bean.chapterId},
+			</if>
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.chapterName!=null">
+				#{bean.chapterName},
+			</if>
+			<if test="bean.description!=null">
+				#{bean.description},
+			</if>
+			<if test="bean.sortOrder!=null">
+				#{bean.sortOrder},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.CourseChapter">
+			INSERT INTO course_chapter 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.chapterId!=null">
+				chapter_id,
+			</if>
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.chapterName!=null">
+				chapter_name,
+			</if>
+			<if test="bean.description!=null">
+				description,
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.chapterId!=null">
+				#{bean.chapterId},
+			</if>
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.chapterName!=null">
+				#{bean.chapterName},
+			</if>
+			<if test="bean.description!=null">
+				#{bean.description},
+			</if>
+			<if test="bean.sortOrder!=null">
+				#{bean.sortOrder},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.courseId!=null">
+				 course_id = values(course_id),
+			</if>
+			<if test="bean.chapterName!=null">
+				 chapter_name = values(chapter_name),
+			</if>
+			<if test="bean.description!=null">
+				 description = values(description),
+			</if>
+			<if test="bean.sortOrder!=null">
+				 sort_order = values(sort_order),
+			</if>
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+			<if test="bean.updateTime!=null">
+				 update_time = values(update_time),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.CourseChapter" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO course_chapter (chapter_id,course_id,chapter_name,description,sort_order,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.chapterId},#{item.courseId},#{item.chapterName},#{item.description},#{item.sortOrder},#{item.createTime},#{item.updateTime})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.CourseChapter" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO course_chapter (chapter_id,course_id,chapter_name,description,sort_order,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.chapterId},#{item.courseId},#{item.chapterName},#{item.description},#{item.sortOrder},#{item.createTime},#{item.updateTime})
+		</foreach>
+			on DUPLICATE key update
+			chapter_id =values(chapter_id),course_id =values(course_id),chapter_name =values(chapter_name),description =values(description),sort_order =values(sort_order),create_time =values(create_time),update_time =values(update_time)
+	</insert>
+
+			<!--通过ChapterId查询-->
+	<select id="selectByChapterId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from course_chapter where chapter_id =#{chapterId} 
+	</select>
+
+			<!--通过ChapterId删除-->
+	<delete id="deleteByChapterId">
+		delete from course_chapter where chapter_id =#{chapterId} 
+	</delete>
+
+			<!--通过ChapterId修改-->
+	<update id="updateByChapterId" parameterType="com.smart.campus.entity.po.CourseChapter">
+		update course_chapter
+		<set>
+			<if test="bean.chapterId!=null">
+				chapter_id=#{bean.chapterId},
+			</if>
+			<if test="bean.courseId!=null">
+				course_id=#{bean.courseId},
+			</if>
+			<if test="bean.chapterName!=null">
+				chapter_name=#{bean.chapterName},
+			</if>
+			<if test="bean.description!=null">
+				description=#{bean.description},
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order=#{bean.sortOrder},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where chapter_id =#{chapterId} 
+	</update>
+
+			<!--按课程ID集合统计章节数量（返回列：courseId、total）-->
+	<select id="selectCountGroupByCourseIds" resultType="java.util.Map">
+		select course_id as courseId, count(1) as total
+		from course_chapter
+		where course_id in
+		<foreach collection="courseIds" item="courseId" open="(" separator="," close=")">
+			#{courseId}
+		</foreach>
+		group by course_id
+	</select>
+
+			<!--按课程ID删除全部章节-->
+	<delete id="deleteByCourseId">
+		delete from course_chapter where course_id = #{courseId}
+	</delete>
+
+</mapper>

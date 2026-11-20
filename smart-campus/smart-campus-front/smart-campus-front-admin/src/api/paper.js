@@ -36,6 +36,15 @@ export function updatePaper(data) {
   })
 }
 
+// 修改试卷状态（列表内启用 / 禁用）
+export function updatePaperStatus(paperId, status) {
+  return request({
+    url: '/paperInfo/updateStatus',
+    method: 'post',
+    data: { paperId, status }
+  })
+}
+
 // 删除试卷
 export function deletePaper(paperId) {
   return request({

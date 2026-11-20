@@ -382,7 +382,16 @@
 				update_time=#{bean.updateTime},
 			</if>
 		</set>
-		 where paper_id =#{paperId} 
+		 where paper_id =#{paperId}
 	</update>
+
+			<!--按试卷ID集合批量查询-->
+	<select id="selectByPaperIds" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from paper_info
+		where paper_id in
+		<foreach collection="paperIds" item="paperId" open="(" separator="," close=")">
+			#{paperId}
+		</foreach>
+	</select>
 
 </mapper>

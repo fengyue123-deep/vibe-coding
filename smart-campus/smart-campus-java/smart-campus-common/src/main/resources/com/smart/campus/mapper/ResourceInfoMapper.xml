@@ -579,6 +579,15 @@
 		</foreach>
 	</delete>
 
+			<!--按资源ID集合批量查询-->
+	<select id="selectByResourceIds" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from resource_info
+		where resource_id in
+		<foreach collection="resourceIds" item="resourceId" open="(" separator="," close=")">
+			#{resourceId}
+		</foreach>
+	</select>
+
 			<!--统计每个父节点下的文件数量-->
 	<select id="selectFileCountGroupByParent" resultType="java.util.Map">
 		select parent_id as parentId, count(1) as total

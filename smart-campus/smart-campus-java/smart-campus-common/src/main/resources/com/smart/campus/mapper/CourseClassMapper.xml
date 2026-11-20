@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.CourseClassMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.CourseClass">
+		<!-- 主键 -->
+		<id column="id" property="id" />
+		<!-- 课程ID（course_info.course_id） -->
+		<result column="course_id" property="courseId" />
+		<!-- 班级ID（class_info.class_id） -->
+		<result column="class_id" property="classId" />
+		<!-- 创建时间 -->
+		<result column="create_time" property="createTime" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		id,course_id,class_id,create_time
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.id!=null">
+			and id= #{query.id}
+		</if>
+		<if test="query.courseId!=null and query.courseId!=''">
+			and course_id= #{query.courseId}
+		</if>
+		<if test="query.classId!=null">
+			and class_id= #{query.classId}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.courseIdFuzzy != null and query.courseIdFuzzy != ''">
+			and course_id like concat('%',#{query.courseIdFuzzy},'%')
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from course_class<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from course_class<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.CourseClass">
+		<selectKey keyProperty="bean.id" resultType="Long" order="AFTER">
+			SELECT LAST_INSERT_ID()
+		</selectKey>
+			INSERT INTO course_class 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.id!=null">
+				id,
+			</if>
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.classId!=null">
+				class_id,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.id!=null">
+				#{bean.id},
+			</if>
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.classId!=null">
+				#{bean.classId},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.CourseClass">
+			INSERT INTO course_class 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.id!=null">
+				id,
+			</if>
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.classId!=null">
+				class_id,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.id!=null">
+				#{bean.id},
+			</if>
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.classId!=null">
+				#{bean.classId},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.CourseClass" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO course_class (course_id,class_id,create_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.courseId},#{item.classId},#{item.createTime})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.CourseClass" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO course_class (course_id,class_id,create_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.courseId},#{item.classId},#{item.createTime})
+		</foreach>
+			on DUPLICATE key update
+			course_id =values(course_id),class_id =values(class_id),create_time =values(create_time)
+	</insert>
+
+			<!--通过Id查询-->
+	<select id="selectById" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from course_class where id =#{id} 
+	</select>
+
+			<!--通过Id删除-->
+	<delete id="deleteById">
+		delete from course_class where id =#{id} 
+	</delete>
+
+			<!--通过Id修改-->
+	<update id="updateById" parameterType="com.smart.campus.entity.po.CourseClass">
+		update course_class
+		<set>
+			<if test="bean.id!=null">
+				id=#{bean.id},
+			</if>
+			<if test="bean.courseId!=null">
+				course_id=#{bean.courseId},
+			</if>
+			<if test="bean.classId!=null">
+				class_id=#{bean.classId},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+		</set>
+		 where id =#{id} 
+	</update>
+
+			<!--通过CourseIdAndClassId查询-->
+	<select id="selectByCourseIdAndClassId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from course_class where course_id =#{courseId}  and class_id =#{classId} 
+	</select>
+
+			<!--通过CourseIdAndClassId删除-->
+	<delete id="deleteByCourseIdAndClassId">
+		delete from course_class where course_id =#{courseId}  and class_id =#{classId} 
+	</delete>
+
+			<!--通过CourseIdAndClassId修改-->
+	<update id="updateByCourseIdAndClassId" parameterType="com.smart.campus.entity.po.CourseClass">
+		update course_class
+		<set>
+			<if test="bean.id!=null">
+				id=#{bean.id},
+			</if>
+			<if test="bean.courseId!=null">
+				course_id=#{bean.courseId},
+			</if>
+			<if test="bean.classId!=null">
+				class_id=#{bean.classId},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+		</set>
+		 where course_id =#{courseId}  and class_id =#{classId} 
+	</update>
+
+			<!--按课程ID集合批量查询-->
+	<select id="selectByCourseIds" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from course_class
+		where course_id in
+		<foreach collection="courseIds" item="courseId" open="(" separator="," close=")">
+			#{courseId}
+		</foreach>
+	</select>
+
+			<!--按课程ID删除全部班级关联-->
+	<delete id="deleteByCourseId">
+		delete from course_class where course_id = #{courseId}
+	</delete>
+
+</mapper>

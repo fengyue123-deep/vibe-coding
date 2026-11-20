@@ -143,4 +143,14 @@ public class ResourceInfoServiceImpl implements ResourceInfoService {
 		return this.resourceInfoMapper.updateSortBatch(listBean);
 	}
 
+	/**
+	 * 按资源ID集合批量查询
+	 */
+	public List<ResourceInfo> findListByResourceIds(List<String> resourceIds){
+		if (resourceIds == null || resourceIds.isEmpty()){
+			return new java.util.ArrayList<>();
+		}
+		return this.resourceInfoMapper.selectByResourceIds(resourceIds);
+	}
+
 }

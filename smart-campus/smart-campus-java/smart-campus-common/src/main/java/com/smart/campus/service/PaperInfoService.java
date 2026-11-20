@@ -55,5 +55,10 @@ public interface PaperInfoService {
 	*/
 	Integer deleteByPaperId(String paperId);
 
+	/**
+	 * 按试卷ID集合批量查询
+	*/
+	List<PaperInfo> findListByPaperIds(List<String> paperIds);
+
 
 }

@@ -132,8 +132,9 @@ onMounted(loadList)
 
 <template>
   <div class="exercise-page">
-    <!-- 搜索卡片（el-row / el-col 栅格布局） -->
-    <div class="card search-card">
+    <div class="page-main">
+      <!-- 搜索卡片（el-row / el-col 栅格布局） -->
+      <div class="card search-card">
       <div class="search-bar">
         <el-form :model="searchForm" label-width="80px" class="search-form" @submit.prevent>
           <el-row :gutter="16">
@@ -267,6 +268,8 @@ onMounted(loadList)
       </BaseDataTable>
     </div>
 
+    </div>
+
     <!-- 表单弹窗 -->
     <QuestionFormDialog
       v-model="dialogVisible"
@@ -281,8 +284,16 @@ onMounted(loadList)
 .exercise-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
   height: 100%;
+
+  // 列表主体单独成列，避免零高度的弹窗根节点参与 gap 计算
+  .page-main {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 16px;
+  }
 
   .card {
     background: var(--color-white);

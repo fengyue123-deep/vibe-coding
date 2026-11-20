@@ -75,5 +75,10 @@ public interface ClassInfoService {
 	*/
 	Integer updateSortBatch(List<ClassInfo> listBean);
 
+	/**
+	 * 按班级ID集合批量查询
+	*/
+	List<ClassInfo> findListByClassIds(List<Long> classIds);
+
 
 }

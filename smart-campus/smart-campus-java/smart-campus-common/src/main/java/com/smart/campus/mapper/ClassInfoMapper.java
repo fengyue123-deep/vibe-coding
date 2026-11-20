@@ -46,4 +46,9 @@ public interface ClassInfoMapper<T, P> extends BaseMapper<T, P>{
 	*/
 	Integer deleteByClassCode(@Param("classCode")String classCode);
 
+	/**
+	 * 按班级ID集合批量查询
+	*/
+	List<T> selectByClassIds(@Param("classIds")List<Long> classIds);
+
 }

@@ -56,4 +56,9 @@ public interface ResourceInfoMapper<T, P> extends BaseMapper<T, P>{
 	*/
 	Integer updateSortBatch(@Param("list")List<T> list);
 
+	/**
+	 * 按资源ID集合批量查询
+	*/
+	List<T> selectByResourceIds(@Param("resourceIds")List<String> resourceIds);
+
 }

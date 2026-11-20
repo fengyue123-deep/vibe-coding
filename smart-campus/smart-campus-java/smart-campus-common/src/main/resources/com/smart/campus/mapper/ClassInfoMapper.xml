@@ -467,6 +467,15 @@
 		 where class_code =#{classCode}
 	</update>
 
+			<!--按班级ID集合批量查询-->
+	<select id="selectByClassIds" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from class_info
+		where class_id in
+		<foreach collection="classIds" item="classId" open="(" separator="," close=")">
+			#{classId}
+		</foreach>
+	</select>
+
 	<!--批量更新排序：一次 UPDATE 按 CASE 逐行设置 sort-->
 	<update id="updateSortBatch" parameterType="java.util.List">
 		update class_info set sort = case class_id

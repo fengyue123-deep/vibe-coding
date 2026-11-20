@@ -4,6 +4,7 @@ import com.smart.campus.admin.context.AdminLoginContext;
 import com.smart.campus.admin.entity.dto.PaperGroupSaveDTO;
 import com.smart.campus.admin.entity.dto.PaperQuestionSaveDTO;
 import com.smart.campus.admin.entity.dto.PaperSaveDTO;
+import com.smart.campus.admin.entity.dto.PaperStatusDTO;
 import com.smart.campus.admin.entity.vo.PaperGroupVO;
 import com.smart.campus.admin.entity.vo.PaperInfoVO;
 import com.smart.campus.admin.entity.vo.PaperQuestionVO;
@@ -169,6 +170,21 @@ public class PaperInfoAdminBiz {
         PaperInfo exist = requirePaper(paperId);
         paperQuestionService.deleteByPaperId(exist.getPaperId());
         paperInfoService.deleteByPaperId(exist.getPaperId());
+    }
+
+    /**
+     * 修改试卷状态（列表内启用 / 禁用）
+     */
+    public void updateStatus(PaperStatusDTO dto) throws BusinessException {
+        PaperInfo exist = requirePaper(dto.getPaperId());
+        Integer status = dto.getStatus();
+        if (status == null || (status != 0 && status != 1)) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600.getCode(), "状态值不正确");
+        }
+        PaperInfo bean = new PaperInfo();
+        bean.setStatus(status);
+        bean.setUpdateTime(new Date());
+        paperInfoService.updateByPaperId(bean, exist.getPaperId());
     }
 
     /**

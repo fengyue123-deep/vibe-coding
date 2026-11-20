@@ -1,0 +1,414 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.CourseInfoMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.CourseInfo">
+		<!-- 课程ID(UUID) -->
+		<id column="course_id" property="courseId" />
+		<!-- 课程名称 -->
+		<result column="course_name" property="courseName" />
+		<!-- 课程类型：1必修 2选修 -->
+		<result column="course_type" property="courseType" />
+		<!-- 授课教师ID（sys_user.user_id，角色=教师） -->
+		<result column="teacher_id" property="teacherId" />
+		<!-- 课程封面图对应的资源ID(resource_info.resource_id) -->
+		<result column="cover_resource_id" property="coverResourceId" />
+		<!-- 课程简介 -->
+		<result column="description" property="description" />
+		<!-- 学分 -->
+		<result column="credit" property="credit" />
+		<!-- 总学时 -->
+		<result column="total_hours" property="totalHours" />
+		<!-- 排序 -->
+		<result column="sort_order" property="sortOrder" />
+		<!-- 状态：1启用 0停用 -->
+		<result column="status" property="status" />
+		<!-- 录制状态：0录制中 1录制完成 -->
+		<result column="record_status" property="recordStatus" />
+		<!-- 创建时间 -->
+		<result column="create_time" property="createTime" />
+		<!-- 更新时间 -->
+		<result column="update_time" property="updateTime" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		course_id,course_name,course_type,teacher_id,cover_resource_id,description,credit,total_hours,sort_order,status,record_status,create_time,update_time
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.courseId!=null and query.courseId!=''">
+			and course_id= #{query.courseId}
+		</if>
+		<if test="query.courseName!=null and query.courseName!=''">
+			and course_name= #{query.courseName}
+		</if>
+		<if test="query.courseType!=null">
+			and course_type= #{query.courseType}
+		</if>
+		<if test="query.teacherId!=null">
+			and teacher_id= #{query.teacherId}
+		</if>
+		<if test="query.coverResourceId!=null and query.coverResourceId!=''">
+			and cover_resource_id= #{query.coverResourceId}
+		</if>
+		<if test="query.description!=null and query.description!=''">
+			and description= #{query.description}
+		</if>
+		<if test="query.credit!=null">
+			and credit= #{query.credit}
+		</if>
+		<if test="query.totalHours!=null">
+			and total_hours= #{query.totalHours}
+		</if>
+		<if test="query.sortOrder!=null">
+			and sort_order= #{query.sortOrder}
+		</if>
+		<if test="query.status!=null">
+			and status= #{query.status}
+		</if>
+		<if test="query.recordStatus!=null">
+			and record_status= #{query.recordStatus}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+		<if test="query.updateTime!=null">
+			and update_time= #{query.updateTime}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.courseIdFuzzy != null and query.courseIdFuzzy != ''">
+			and course_id like concat('%',#{query.courseIdFuzzy},'%')
+		</if>
+		<if test="query.courseNameFuzzy != null and query.courseNameFuzzy != ''">
+			and course_name like concat('%',#{query.courseNameFuzzy},'%')
+		</if>
+		<if test="query.coverResourceIdFuzzy != null and query.coverResourceIdFuzzy != ''">
+			and cover_resource_id like concat('%',#{query.coverResourceIdFuzzy},'%')
+		</if>
+		<if test="query.descriptionFuzzy != null and query.descriptionFuzzy != ''">
+			and description like concat('%',#{query.descriptionFuzzy},'%')
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.updateTimeStart != null and query.updateTimeStart != ''">
+			<![CDATA[ and update_time >= str_to_date(#{query.updateTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.updateTimeEnd != null and query.updateTimeEnd != ''">
+			<![CDATA[ and update_time < date_sub(str_to_date(#{query.updateTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from course_info<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from course_info<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.CourseInfo">
+
+			INSERT INTO course_info 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.courseName!=null">
+				course_name,
+			</if>
+			<if test="bean.courseType!=null">
+				course_type,
+			</if>
+			<if test="bean.teacherId!=null">
+				teacher_id,
+			</if>
+			<if test="bean.coverResourceId!=null">
+				cover_resource_id,
+			</if>
+			<if test="bean.description!=null">
+				description,
+			</if>
+			<if test="bean.credit!=null">
+				credit,
+			</if>
+			<if test="bean.totalHours!=null">
+				total_hours,
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order,
+			</if>
+			<if test="bean.status!=null">
+				status,
+			</if>
+			<if test="bean.recordStatus!=null">
+				record_status,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.courseName!=null">
+				#{bean.courseName},
+			</if>
+			<if test="bean.courseType!=null">
+				#{bean.courseType},
+			</if>
+			<if test="bean.teacherId!=null">
+				#{bean.teacherId},
+			</if>
+			<if test="bean.coverResourceId!=null">
+				#{bean.coverResourceId},
+			</if>
+			<if test="bean.description!=null">
+				#{bean.description},
+			</if>
+			<if test="bean.credit!=null">
+				#{bean.credit},
+			</if>
+			<if test="bean.totalHours!=null">
+				#{bean.totalHours},
+			</if>
+			<if test="bean.sortOrder!=null">
+				#{bean.sortOrder},
+			</if>
+			<if test="bean.status!=null">
+				#{bean.status},
+			</if>
+			<if test="bean.recordStatus!=null">
+				#{bean.recordStatus},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.CourseInfo">
+			INSERT INTO course_info 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.courseName!=null">
+				course_name,
+			</if>
+			<if test="bean.courseType!=null">
+				course_type,
+			</if>
+			<if test="bean.teacherId!=null">
+				teacher_id,
+			</if>
+			<if test="bean.coverResourceId!=null">
+				cover_resource_id,
+			</if>
+			<if test="bean.description!=null">
+				description,
+			</if>
+			<if test="bean.credit!=null">
+				credit,
+			</if>
+			<if test="bean.totalHours!=null">
+				total_hours,
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order,
+			</if>
+			<if test="bean.status!=null">
+				status,
+			</if>
+			<if test="bean.recordStatus!=null">
+				record_status,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.courseName!=null">
+				#{bean.courseName},
+			</if>
+			<if test="bean.courseType!=null">
+				#{bean.courseType},
+			</if>
+			<if test="bean.teacherId!=null">
+				#{bean.teacherId},
+			</if>
+			<if test="bean.coverResourceId!=null">
+				#{bean.coverResourceId},
+			</if>
+			<if test="bean.description!=null">
+				#{bean.description},
+			</if>
+			<if test="bean.credit!=null">
+				#{bean.credit},
+			</if>
+			<if test="bean.totalHours!=null">
+				#{bean.totalHours},
+			</if>
+			<if test="bean.sortOrder!=null">
+				#{bean.sortOrder},
+			</if>
+			<if test="bean.status!=null">
+				#{bean.status},
+			</if>
+			<if test="bean.recordStatus!=null">
+				#{bean.recordStatus},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.courseName!=null">
+				 course_name = values(course_name),
+			</if>
+			<if test="bean.courseType!=null">
+				 course_type = values(course_type),
+			</if>
+			<if test="bean.teacherId!=null">
+				 teacher_id = values(teacher_id),
+			</if>
+			<if test="bean.coverResourceId!=null">
+				 cover_resource_id = values(cover_resource_id),
+			</if>
+			<if test="bean.description!=null">
+				 description = values(description),
+			</if>
+			<if test="bean.credit!=null">
+				 credit = values(credit),
+			</if>
+			<if test="bean.totalHours!=null">
+				 total_hours = values(total_hours),
+			</if>
+			<if test="bean.sortOrder!=null">
+				 sort_order = values(sort_order),
+			</if>
+			<if test="bean.status!=null">
+				 status = values(status),
+			</if>
+			<if test="bean.recordStatus!=null">
+				 record_status = values(record_status),
+			</if>
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+			<if test="bean.updateTime!=null">
+				 update_time = values(update_time),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.CourseInfo" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO course_info (course_id,course_name,course_type,teacher_id,cover_resource_id,description,credit,total_hours,sort_order,status,record_status,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.courseId},#{item.courseName},#{item.courseType},#{item.teacherId},#{item.coverResourceId},#{item.description},#{item.credit},#{item.totalHours},#{item.sortOrder},#{item.status},#{item.recordStatus},#{item.createTime},#{item.updateTime})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.CourseInfo" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO course_info (course_id,course_name,course_type,teacher_id,cover_resource_id,description,credit,total_hours,sort_order,status,record_status,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.courseId},#{item.courseName},#{item.courseType},#{item.teacherId},#{item.coverResourceId},#{item.description},#{item.credit},#{item.totalHours},#{item.sortOrder},#{item.status},#{item.recordStatus},#{item.createTime},#{item.updateTime})
+		</foreach>
+			on DUPLICATE key update
+			course_id =values(course_id),course_name =values(course_name),course_type =values(course_type),teacher_id =values(teacher_id),cover_resource_id =values(cover_resource_id),description =values(description),credit =values(credit),total_hours =values(total_hours),sort_order =values(sort_order),status =values(status),record_status =values(record_status),create_time =values(create_time),update_time =values(update_time)
+	</insert>
+
+			<!--通过CourseId查询-->
+	<select id="selectByCourseId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from course_info where course_id =#{courseId} 
+	</select>
+
+			<!--通过CourseId删除-->
+	<delete id="deleteByCourseId">
+		delete from course_info where course_id =#{courseId} 
+	</delete>
+
+			<!--通过CourseId修改-->
+	<update id="updateByCourseId" parameterType="com.smart.campus.entity.po.CourseInfo">
+		update course_info
+		<set>
+			<if test="bean.courseId!=null">
+				course_id=#{bean.courseId},
+			</if>
+			<if test="bean.courseName!=null">
+				course_name=#{bean.courseName},
+			</if>
+			<if test="bean.courseType!=null">
+				course_type=#{bean.courseType},
+			</if>
+			<if test="bean.teacherId!=null">
+				teacher_id=#{bean.teacherId},
+			</if>
+			<if test="bean.coverResourceId!=null">
+				cover_resource_id=#{bean.coverResourceId},
+			</if>
+			<if test="bean.description!=null">
+				description=#{bean.description},
+			</if>
+			<if test="bean.credit!=null">
+				credit=#{bean.credit},
+			</if>
+			<if test="bean.totalHours!=null">
+				total_hours=#{bean.totalHours},
+			</if>
+			<if test="bean.sortOrder!=null">
+				sort_order=#{bean.sortOrder},
+			</if>
+			<if test="bean.status!=null">
+				status=#{bean.status},
+			</if>
+			<if test="bean.recordStatus!=null">
+				record_status=#{bean.recordStatus},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where course_id =#{courseId} 
+	</update>
+
+</mapper>

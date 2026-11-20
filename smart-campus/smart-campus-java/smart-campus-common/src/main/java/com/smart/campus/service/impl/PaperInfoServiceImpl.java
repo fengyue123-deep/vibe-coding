@@ -95,5 +95,15 @@ public class PaperInfoServiceImpl implements PaperInfoService {
 		return this.paperInfoMapper.deleteByPaperId(paperId);
 	}
 
+	/**
+	 * 按试卷ID集合批量查询
+	 */
+	public List<PaperInfo> findListByPaperIds(List<String> paperIds){
+		if (paperIds == null || paperIds.isEmpty()){
+			return new java.util.ArrayList<>();
+		}
+		return this.paperInfoMapper.selectByPaperIds(paperIds);
+	}
+
 
 }

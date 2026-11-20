@@ -2,6 +2,7 @@ package com.smart.campus.admin.controller;
 
 import com.smart.campus.admin.biz.PaperInfoAdminBiz;
 import com.smart.campus.admin.entity.dto.PaperSaveDTO;
+import com.smart.campus.admin.entity.dto.PaperStatusDTO;
 import com.smart.campus.admin.entity.vo.PaperInfoVO;
 import com.smart.campus.controller.ABaseController;
 import com.smart.campus.entity.query.PaperInfoQuery;
@@ -60,6 +61,15 @@ public class PaperInfoController extends ABaseController {
     @PostMapping("delete")
     public ResponseVo<Void> delete(@RequestBody PaperSaveDTO bean) throws BusinessException {
         paperInfoAdminBiz.delete(bean.getPaperId());
+        return getSuccessResponseVo(null);
+    }
+
+    /**
+     * 修改试卷状态（列表内启用 / 禁用）
+     */
+    @PostMapping("updateStatus")
+    public ResponseVo<Void> updateStatus(@RequestBody @Valid PaperStatusDTO bean) throws BusinessException {
+        paperInfoAdminBiz.updateStatus(bean);
         return getSuccessResponseVo(null);
     }
 
