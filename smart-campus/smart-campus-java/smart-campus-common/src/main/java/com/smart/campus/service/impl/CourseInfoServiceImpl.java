@@ -95,5 +95,15 @@ public class CourseInfoServiceImpl implements CourseInfoService {
 		return this.courseInfoMapper.deleteByCourseId(courseId);
 	}
 
+	/**
+	 * 按课程ID集合批量查询
+	*/
+	public List<CourseInfo> findListByCourseIds(List<String> courseIds){
+		if (courseIds == null || courseIds.isEmpty()){
+			return new java.util.ArrayList<>();
+		}
+		return this.courseInfoMapper.selectByCourseIds(courseIds);
+	}
+
 
 }

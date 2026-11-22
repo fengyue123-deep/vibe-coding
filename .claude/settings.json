@@ -182,7 +182,9 @@
       "Bash(mvn -q -pl smart-campus-common,smart-campus-admin -am compile)",
       "Bash(echo \"EXIT:$?\")",
       "Bash(sed -n 1,80p src/stores/user.js)",
-      "Bash(sed -n 95,115p /d/vibe-coding/smart-campus/smart-campus-java/smart-campus-admin/src/main/java/com/smart/campus/admin/controller/ClassInfoController.java)"
+      "Bash(sed -n 95,115p /d/vibe-coding/smart-campus/smart-campus-java/smart-campus-admin/src/main/java/com/smart/campus/admin/controller/ClassInfoController.java)",
+      "Bash(mvn -q -pl smart-campus-common,smart-campus-admin -am compile -DskipTests)",
+      "Bash(mysql -uroot -p123456 -h127.0.0.1 -e \"SELECT paper_id,paper_name,paper_type,status,total_score FROM \\\\`smart-campus\\\\`.paper_info;\")"
     ],
     "additionalDirectories": [
       "d:\\vibe-coding"

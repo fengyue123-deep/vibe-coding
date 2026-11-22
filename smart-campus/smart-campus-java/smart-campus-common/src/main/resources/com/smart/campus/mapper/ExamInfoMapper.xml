@@ -1,0 +1,429 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.ExamInfoMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.ExamInfo">
+		<!-- 考试ID（UUID） -->
+		<id column="exam_id" property="examId" />
+		<!-- 考试名称 -->
+		<result column="exam_name" property="examName" />
+		<!-- 所属课程ID（course_info.course_id，为空表示跨课程统考） -->
+		<result column="course_id" property="courseId" />
+		<!-- 考试试卷ID（paper_info.paper_id，paper_type=2） -->
+		<result column="paper_id" property="paperId" />
+		<!-- 创建人ID（sys_user.user_id） -->
+		<result column="creator_id" property="creatorId" />
+		<!-- 开考时间 -->
+		<result column="start_time" property="startTime" />
+		<!-- 截止时间（须晚于开考时间） -->
+		<result column="end_time" property="endTime" />
+		<!-- 考试时长（分钟，0表示不限时） -->
+		<result column="duration" property="duration" />
+		<!-- 及格分（0表示不设） -->
+		<result column="pass_score" property="passScore" />
+		<!-- 考试说明 -->
+		<result column="description" property="description" />
+		<!-- 状态：1启用 0停用 -->
+		<result column="status" property="status" />
+		<!-- 创建时间 -->
+		<result column="create_time" property="createTime" />
+		<!-- 更新时间 -->
+		<result column="update_time" property="updateTime" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		exam_id,exam_name,course_id,paper_id,creator_id,start_time,end_time,duration,pass_score,description,status,create_time,update_time
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.examId!=null and query.examId!=''">
+			and exam_id= #{query.examId}
+		</if>
+		<if test="query.examName!=null and query.examName!=''">
+			and exam_name= #{query.examName}
+		</if>
+		<if test="query.courseId!=null and query.courseId!=''">
+			and course_id= #{query.courseId}
+		</if>
+		<if test="query.paperId!=null and query.paperId!=''">
+			and paper_id= #{query.paperId}
+		</if>
+		<if test="query.creatorId!=null">
+			and creator_id= #{query.creatorId}
+		</if>
+		<if test="query.startTime!=null">
+			and start_time= #{query.startTime}
+		</if>
+		<if test="query.endTime!=null">
+			and end_time= #{query.endTime}
+		</if>
+		<if test="query.duration!=null">
+			and duration= #{query.duration}
+		</if>
+		<if test="query.passScore!=null">
+			and pass_score= #{query.passScore}
+		</if>
+		<if test="query.description!=null and query.description!=''">
+			and description= #{query.description}
+		</if>
+		<if test="query.status!=null">
+			and status= #{query.status}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+		<if test="query.updateTime!=null">
+			and update_time= #{query.updateTime}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.examIdFuzzy != null and query.examIdFuzzy != ''">
+			and exam_id like concat('%',#{query.examIdFuzzy},'%')
+		</if>
+		<if test="query.examNameFuzzy != null and query.examNameFuzzy != ''">
+			and exam_name like concat('%',#{query.examNameFuzzy},'%')
+		</if>
+		<if test="query.courseIdFuzzy != null and query.courseIdFuzzy != ''">
+			and course_id like concat('%',#{query.courseIdFuzzy},'%')
+		</if>
+		<if test="query.paperIdFuzzy != null and query.paperIdFuzzy != ''">
+			and paper_id like concat('%',#{query.paperIdFuzzy},'%')
+		</if>
+		<if test="query.startTimeStart != null and query.startTimeStart != ''">
+			<![CDATA[ and start_time >= str_to_date(#{query.startTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.startTimeEnd != null and query.startTimeEnd != ''">
+			<![CDATA[ and start_time < date_sub(str_to_date(#{query.startTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.endTimeStart != null and query.endTimeStart != ''">
+			<![CDATA[ and end_time >= str_to_date(#{query.endTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.endTimeEnd != null and query.endTimeEnd != ''">
+			<![CDATA[ and end_time < date_sub(str_to_date(#{query.endTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.descriptionFuzzy != null and query.descriptionFuzzy != ''">
+			and description like concat('%',#{query.descriptionFuzzy},'%')
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.updateTimeStart != null and query.updateTimeStart != ''">
+			<![CDATA[ and update_time >= str_to_date(#{query.updateTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.updateTimeEnd != null and query.updateTimeEnd != ''">
+			<![CDATA[ and update_time < date_sub(str_to_date(#{query.updateTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from exam_info<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from exam_info<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.ExamInfo">
+
+			INSERT INTO exam_info 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.examId!=null">
+				exam_id,
+			</if>
+			<if test="bean.examName!=null">
+				exam_name,
+			</if>
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.paperId!=null">
+				paper_id,
+			</if>
+			<if test="bean.creatorId!=null">
+				creator_id,
+			</if>
+			<if test="bean.startTime!=null">
+				start_time,
+			</if>
+			<if test="bean.endTime!=null">
+				end_time,
+			</if>
+			<if test="bean.duration!=null">
+				duration,
+			</if>
+			<if test="bean.passScore!=null">
+				pass_score,
+			</if>
+			<if test="bean.description!=null">
+				description,
+			</if>
+			<if test="bean.status!=null">
+				status,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.examId!=null">
+				#{bean.examId},
+			</if>
+			<if test="bean.examName!=null">
+				#{bean.examName},
+			</if>
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.paperId!=null">
+				#{bean.paperId},
+			</if>
+			<if test="bean.creatorId!=null">
+				#{bean.creatorId},
+			</if>
+			<if test="bean.startTime!=null">
+				#{bean.startTime},
+			</if>
+			<if test="bean.endTime!=null">
+				#{bean.endTime},
+			</if>
+			<if test="bean.duration!=null">
+				#{bean.duration},
+			</if>
+			<if test="bean.passScore!=null">
+				#{bean.passScore},
+			</if>
+			<if test="bean.description!=null">
+				#{bean.description},
+			</if>
+			<if test="bean.status!=null">
+				#{bean.status},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.ExamInfo">
+			INSERT INTO exam_info 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.examId!=null">
+				exam_id,
+			</if>
+			<if test="bean.examName!=null">
+				exam_name,
+			</if>
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.paperId!=null">
+				paper_id,
+			</if>
+			<if test="bean.creatorId!=null">
+				creator_id,
+			</if>
+			<if test="bean.startTime!=null">
+				start_time,
+			</if>
+			<if test="bean.endTime!=null">
+				end_time,
+			</if>
+			<if test="bean.duration!=null">
+				duration,
+			</if>
+			<if test="bean.passScore!=null">
+				pass_score,
+			</if>
+			<if test="bean.description!=null">
+				description,
+			</if>
+			<if test="bean.status!=null">
+				status,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.examId!=null">
+				#{bean.examId},
+			</if>
+			<if test="bean.examName!=null">
+				#{bean.examName},
+			</if>
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.paperId!=null">
+				#{bean.paperId},
+			</if>
+			<if test="bean.creatorId!=null">
+				#{bean.creatorId},
+			</if>
+			<if test="bean.startTime!=null">
+				#{bean.startTime},
+			</if>
+			<if test="bean.endTime!=null">
+				#{bean.endTime},
+			</if>
+			<if test="bean.duration!=null">
+				#{bean.duration},
+			</if>
+			<if test="bean.passScore!=null">
+				#{bean.passScore},
+			</if>
+			<if test="bean.description!=null">
+				#{bean.description},
+			</if>
+			<if test="bean.status!=null">
+				#{bean.status},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.examName!=null">
+				 exam_name = values(exam_name),
+			</if>
+			<if test="bean.courseId!=null">
+				 course_id = values(course_id),
+			</if>
+			<if test="bean.paperId!=null">
+				 paper_id = values(paper_id),
+			</if>
+			<if test="bean.creatorId!=null">
+				 creator_id = values(creator_id),
+			</if>
+			<if test="bean.startTime!=null">
+				 start_time = values(start_time),
+			</if>
+			<if test="bean.endTime!=null">
+				 end_time = values(end_time),
+			</if>
+			<if test="bean.duration!=null">
+				 duration = values(duration),
+			</if>
+			<if test="bean.passScore!=null">
+				 pass_score = values(pass_score),
+			</if>
+			<if test="bean.description!=null">
+				 description = values(description),
+			</if>
+			<if test="bean.status!=null">
+				 status = values(status),
+			</if>
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+			<if test="bean.updateTime!=null">
+				 update_time = values(update_time),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.ExamInfo" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO exam_info (exam_id,exam_name,course_id,paper_id,creator_id,start_time,end_time,duration,pass_score,description,status,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.examId},#{item.examName},#{item.courseId},#{item.paperId},#{item.creatorId},#{item.startTime},#{item.endTime},#{item.duration},#{item.passScore},#{item.description},#{item.status},#{item.createTime},#{item.updateTime})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.ExamInfo" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO exam_info (exam_id,exam_name,course_id,paper_id,creator_id,start_time,end_time,duration,pass_score,description,status,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.examId},#{item.examName},#{item.courseId},#{item.paperId},#{item.creatorId},#{item.startTime},#{item.endTime},#{item.duration},#{item.passScore},#{item.description},#{item.status},#{item.createTime},#{item.updateTime})
+		</foreach>
+			on DUPLICATE key update
+			exam_id =values(exam_id),exam_name =values(exam_name),course_id =values(course_id),paper_id =values(paper_id),creator_id =values(creator_id),start_time =values(start_time),end_time =values(end_time),duration =values(duration),pass_score =values(pass_score),description =values(description),status =values(status),create_time =values(create_time),update_time =values(update_time)
+	</insert>
+
+			<!--通过ExamId查询-->
+	<select id="selectByExamId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from exam_info where exam_id =#{examId} 
+	</select>
+
+			<!--通过ExamId删除-->
+	<delete id="deleteByExamId">
+		delete from exam_info where exam_id =#{examId} 
+	</delete>
+
+			<!--通过ExamId修改-->
+	<update id="updateByExamId" parameterType="com.smart.campus.entity.po.ExamInfo">
+		update exam_info
+		<set>
+			<if test="bean.examId!=null">
+				exam_id=#{bean.examId},
+			</if>
+			<if test="bean.examName!=null">
+				exam_name=#{bean.examName},
+			</if>
+			<if test="bean.courseId!=null">
+				course_id=#{bean.courseId},
+			</if>
+			<if test="bean.paperId!=null">
+				paper_id=#{bean.paperId},
+			</if>
+			<if test="bean.creatorId!=null">
+				creator_id=#{bean.creatorId},
+			</if>
+			<if test="bean.startTime!=null">
+				start_time=#{bean.startTime},
+			</if>
+			<if test="bean.endTime!=null">
+				end_time=#{bean.endTime},
+			</if>
+			<if test="bean.duration!=null">
+				duration=#{bean.duration},
+			</if>
+			<if test="bean.passScore!=null">
+				pass_score=#{bean.passScore},
+			</if>
+			<if test="bean.description!=null">
+				description=#{bean.description},
+			</if>
+			<if test="bean.status!=null">
+				status=#{bean.status},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where exam_id =#{examId} 
+	</update>
+
+</mapper>

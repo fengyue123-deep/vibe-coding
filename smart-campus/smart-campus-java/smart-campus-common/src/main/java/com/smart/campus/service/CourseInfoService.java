@@ -55,5 +55,10 @@ public interface CourseInfoService {
 	*/
 	Integer deleteByCourseId(String courseId);
 
+	/**
+	 * 按课程ID集合批量查询
+	*/
+	List<CourseInfo> findListByCourseIds(List<String> courseIds);
+
 
 }

@@ -408,7 +408,15 @@
 				update_time=#{bean.updateTime},
 			</if>
 		</set>
-		 where course_id =#{courseId} 
+		 where course_id =#{courseId}
 	</update>
+
+			<!--通过CourseId集合批量查询-->
+	<select id="selectByCourseIds" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from course_info where course_id in
+		<foreach collection="courseIds" item="courseId" open="(" separator="," close=")">
+			#{courseId}
+		</foreach>
+	</select>
 
 </mapper>

@@ -1,6 +1,7 @@
 package com.smart.campus.mapper;
 
 import org.apache.ibatis.annotations.Param;
+import java.util.List;
 /**
  * @Description: 课程信息表mapper
  * @author: FengYue
@@ -21,5 +22,10 @@ public interface CourseInfoMapper<T, P> extends BaseMapper<T, P>{
 	 * 根据CourseId删除
 	*/
 	Integer deleteByCourseId(@Param("courseId")String courseId);
+
+	/**
+	 * 根据CourseId集合批量查询
+	*/
+	List<T> selectByCourseIds(@Param("courseIds")List<String> courseIds);
 
 }
