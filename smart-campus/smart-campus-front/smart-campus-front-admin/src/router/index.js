@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import Layout from '@/layout/index.vue'
+import { getAdminMenus } from '@/api/auth'
+import { useUserStore } from '@/stores/user'
 import { getToken } from '@/utils/token'
 import menuList from './menu'
 
@@ -47,18 +49,26 @@ const router = createRouter({
     {
       path: '/',
       component: Layout,
-      redirect: '/home/dashboard',
       children: childRoutes
     },
     {
       path: '/:pathMatch(.*)*',
-      redirect: '/home/dashboard'
+      redirect: '/'
     }
   ]
 })
 
-// 路由守卫：未登录跳转登录页，已登录访问登录页回到首页
-router.beforeEach((to) => {
+// 拉取当前登录用户的菜单（每个会话只拉取一次）
+async function ensureMenus(userStore) {
+  if (userStore.menusLoaded) {
+    return
+  }
+  const data = await getAdminMenus()
+  userStore.setMenus(data)
+}
+
+// 路由守卫：未登录跳转登录页；已登录先加载菜单，再按菜单编码校验访问权限
+router.beforeEach(async (to) => {
   const token = getToken()
   if (to.meta.requiresAuth && !token) {
     return { path: '/login', query: { redirect: to.fullPath } }
@@ -66,7 +76,34 @@ router.beforeEach((to) => {
   if (to.path === '/login' && token) {
     return { path: '/' }
   }
+
   document.title = to.meta.title ? `${to.meta.title} - 智慧校园管理后台` : '智慧校园管理后台'
+
+  if (!token) {
+    return true
+  }
+
+  const userStore = useUserStore()
+  try {
+    await ensureMenus(userStore)
+  } catch (e) {
+    userStore.logout()
+    return { path: '/login' }
+  }
+
+  // 根路径跳转到第一个可访问菜单
+  if (to.path === '/') {
+    return userStore.firstMenuPath ? { path: userStore.firstMenuPath } : true
+  }
+
+  // 无该菜单权限时回到第一个可访问菜单（无菜单则停留在占位页）
+  if (to.meta.requiresAuth && to.meta.menuCode && !userStore.hasMenuCode(to.meta.menuCode)) {
+    if (userStore.firstMenuPath && userStore.firstMenuPath !== to.path) {
+      return { path: userStore.firstMenuPath }
+    }
+    return { path: '/' }
+  }
+
   return true
 })
 

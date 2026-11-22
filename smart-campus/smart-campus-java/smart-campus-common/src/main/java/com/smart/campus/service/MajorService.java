@@ -41,6 +41,11 @@ public interface MajorService {
 	Integer addOrUpdateBatch(List<Major> listBean);
 
 	/**
+	 * 按专业ID集合批量查询
+	*/
+	List<Major> findListByMajorIds(List<Long> majorIds);
+
+	/**
 	 * 根据MajorId查询
 	*/
 	Major getByMajorId(Long majorId);

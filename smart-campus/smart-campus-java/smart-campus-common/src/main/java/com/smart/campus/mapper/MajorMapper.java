@@ -17,6 +17,11 @@ public interface MajorMapper<T, P> extends BaseMapper<T, P>{
 	Integer updateSortBatch(@Param("list")List<Major> list);
 
 	/**
+	 * 按专业ID集合批量查询
+	*/
+	List<T> selectByMajorIds(@Param("majorIds")List<Long> majorIds);
+
+	/**
 	 * 根据MajorId查询
 	*/
 	T selectByMajorId(@Param("majorId")Long majorId);

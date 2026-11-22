@@ -3,7 +3,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
-import { adminLogin, getCaptcha } from '@/api/auth'
+import { adminLogin, getAdminMenus, getCaptcha } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
 
 // 记住的账号本地存储 key，最多保留 5 个
@@ -113,14 +113,26 @@ async function handleLogin() {
     })
     userStore.setToken(data.token)
     userStore.setUserInfo(data)
+    // 登录后立即拉取当前角色可见菜单，决定落地页
+    const menuData = await getAdminMenus()
+    userStore.setMenus(menuData)
     if (form.remember) {
       addSavedAccount(form.username)
     } else {
       removeSavedAccount(form.username.trim())
     }
     ElMessage.success('登录成功')
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
-    router.replace(redirect)
+
+    // 优先回到原页面（需有对应菜单权限），否则进入第一个可访问菜单
+    let target = userStore.firstMenuPath || '/'
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
+    if (redirect) {
+      const resolved = router.resolve(redirect)
+      if (!resolved.meta?.menuCode || userStore.hasMenuCode(resolved.meta.menuCode)) {
+        target = redirect
+      }
+    }
+    router.replace(target)
   } catch (e) {
     // 验证码一次性使用，失败后必须刷新
     form.captchaCode = ''

@@ -20,6 +20,7 @@ import {
   downloadResource,
   loadDirectoryTree,
   loadResourceList,
+  loadResourceUploaderOptions,
   reuploadResource,
   saveDirectorySort,
   transferResources,
@@ -92,14 +93,27 @@ const selectedRows = ref([])
 // ---------- 搜索与分页 ----------
 const searchForm = reactive({
   resourceName: '',
-  resourceType: ''
+  resourceType: '',
+  uploadUserId: ''
 })
 
 // 点击查询 / 下拉选择后才生效的条件，避免输入过程中列表频繁变化
 const activeQuery = reactive({
   resourceName: '',
-  resourceType: ''
+  resourceType: '',
+  uploadUserId: ''
 })
+
+// 上传人选项（上传过资源的用户）
+const uploaderOptions = ref([])
+
+async function loadUploaderOptions() {
+  try {
+    uploaderOptions.value = (await loadResourceUploaderOptions()) || []
+  } catch (e) {
+    uploaderOptions.value = []
+  }
+}
 
 const pagination = reactive({
   pageNo: 1,
@@ -118,7 +132,8 @@ async function loadList() {
       pageSize: pagination.pageSize,
       parentId: selectedDirectoryId.value,
       resourceNameFuzzy: activeQuery.resourceName || undefined,
-      resourceType: activeQuery.resourceType === '' ? undefined : activeQuery.resourceType
+      resourceType: activeQuery.resourceType === '' ? undefined : activeQuery.resourceType,
+      uploadUserId: activeQuery.uploadUserId === '' ? undefined : activeQuery.uploadUserId
     })
     resourceData.value = data
     pagination.pageNo = data.pageNo || pagination.pageNo
@@ -140,6 +155,7 @@ function clearSelection() {
 function handleSearch() {
   activeQuery.resourceName = searchForm.resourceName.trim()
   activeQuery.resourceType = searchForm.resourceType
+  activeQuery.uploadUserId = searchForm.uploadUserId
   pagination.pageNo = 1
   clearSelection()
   loadList()
@@ -148,6 +164,7 @@ function handleSearch() {
 function handleReset() {
   searchForm.resourceName = ''
   searchForm.resourceType = ''
+  searchForm.uploadUserId = ''
   handleSearch()
 }
 
@@ -315,11 +332,14 @@ async function handleUploadSuccess({ parentId, resourceType, files }) {
   selectedDirectoryId.value = parentId
   searchForm.resourceName = ''
   searchForm.resourceType = ''
+  searchForm.uploadUserId = ''
   activeQuery.resourceName = ''
   activeQuery.resourceType = ''
+  activeQuery.uploadUserId = ''
   pagination.pageNo = 1
   clearSelection()
   await refreshAll()
+  loadUploaderOptions()
   addTasks(created, files)
   ElMessage.success(`已提交 ${created.length} 个文件，开始上传`)
   nextTick(() => directoryPanelRef.value?.setCurrentKey(parentId))
@@ -408,7 +428,7 @@ async function handleDelete(row) {
 }
 
 onMounted(async () => {
-  await refreshAll()
+  await Promise.all([refreshAll(), loadUploaderOptions()])
   nextTick(() => directoryPanelRef.value?.setCurrentKey(selectedDirectoryId.value))
 })
 </script>
@@ -430,7 +450,7 @@ onMounted(async () => {
     <div class="file-area">
       <div class="card search-card">
         <div class="search-bar">
-          <el-form :model="searchForm" label-width="80px" class="search-form" @submit.prevent>
+          <el-form :model="searchForm" label-width="72px" class="search-form" @submit.prevent>
             <el-row :gutter="16">
               <el-col :span="8">
                 <el-form-item label="资源名称">
@@ -443,7 +463,7 @@ onMounted(async () => {
                   />
                 </el-form-item>
               </el-col>
-              <el-col :span="6">
+              <el-col :span="5">
                 <el-form-item label="文件类型">
                   <el-select
                     v-model="searchForm.resourceType"
@@ -461,7 +481,25 @@ onMounted(async () => {
                   </el-select>
                 </el-form-item>
               </el-col>
-              <el-col :span="10">
+              <el-col :span="5">
+                <el-form-item label="上传人">
+                  <el-select
+                    v-model="searchForm.uploadUserId"
+                    placeholder="全部"
+                    clearable
+                    filterable
+                    @change="handleSearch"
+                  >
+                    <el-option
+                      v-for="item in uploaderOptions"
+                      :key="item.userId"
+                      :label="item.realName"
+                      :value="item.userId"
+                    />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+              <el-col :span="6">
                 <div class="search-actions">
                   <el-button type="primary" @click="handleSearch">
                     <el-icon><Search /></el-icon>查询
@@ -494,7 +532,7 @@ onMounted(async () => {
             <span class="current-dir">{{ currentPathNames.join(' / ') }}</span>
             <span class="file-count">共 {{ resourceData.totalCount }} 个资源</span>
           </div>
-          <span class="file-tip">支持按资源名称与文件类型筛选</span>
+          <span class="file-tip">支持按资源名称、文件类型与上传人筛选</span>
         </div>
 
         <ResourceFileTable
@@ -581,7 +619,8 @@ onMounted(async () => {
       gap: 12px;
 
       .search-form {
-        flex: 1 1 520px;
+        // 保证四个筛选项有足够宽度，空间不足时整体换行，避免字段被压扁
+        flex: 1 1 760px;
         min-width: 0;
 
         :deep(.el-row) {
@@ -593,6 +632,10 @@ onMounted(async () => {
           width: 100%;
         }
 
+        :deep(.el-form-item__content) {
+          min-width: 0;
+        }
+
         :deep(.el-input),
         :deep(.el-select) {
           width: 100%;
@@ -602,7 +645,8 @@ onMounted(async () => {
       .search-actions {
         display: flex;
         align-items: center;
-        padding-left: 80px;
+        flex-wrap: nowrap;
+        white-space: nowrap;
       }
 
       .top-actions {

@@ -1,5 +1,6 @@
 package com.smart.campus.admin.controller;
 
+import com.smart.campus.admin.annotation.RequiresPermission;
 import com.smart.campus.admin.biz.QuestionInfoAdminBiz;
 import com.smart.campus.admin.entity.dto.QuestionIdsDTO;
 import com.smart.campus.admin.entity.dto.QuestionSaveDTO;
@@ -24,6 +25,7 @@ import java.util.List;
  * 模块前缀 questionInfo，动作遵循项目通用动词（loadDataList / add / update / delete / detail）。
  */
 @RestController
+@RequiresPermission("teachExercise")
 @RequestMapping("/questionInfo")
 @Validated
 public class QuestionInfoController extends ABaseController {

@@ -86,4 +86,9 @@ public interface ResourceInfoService {
 	*/
 	List<ResourceInfo> findListByResourceIds(List<String> resourceIds);
 
+	/**
+	 * 查询上传过文件的用户ID（去重）
+	*/
+	List<Integer> findUploaderIds();
+
 }

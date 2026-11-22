@@ -1,5 +1,6 @@
 package com.smart.campus.admin.controller;
 
+import com.smart.campus.admin.annotation.RequiresPermission;
 import com.smart.campus.admin.biz.ClassInfoAdminBiz;
 import com.smart.campus.admin.entity.dto.ClassInfoSaveDTO;
 import com.smart.campus.admin.entity.dto.ClassSortDTO;
@@ -27,6 +28,7 @@ import java.util.List;
  * 模块前缀 classInfo，动作遵循项目通用动词（loadDataList / add / update / delete / detail / getXxxOptions）。
  */
 @RestController
+@RequiresPermission("baseClass")
 @RequestMapping("/classInfo")
 @Validated
 public class ClassInfoController extends ABaseController {

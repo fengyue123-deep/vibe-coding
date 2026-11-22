@@ -1,5 +1,6 @@
 package com.smart.campus.admin.controller;
 
+import com.smart.campus.admin.annotation.RequiresPermission;
 import com.smart.campus.admin.biz.ResourceInfoAdminBiz;
 import com.smart.campus.admin.biz.ResourceUploadAdminBiz;
 import com.smart.campus.admin.entity.dto.ResourceDeleteDTO;
@@ -13,6 +14,7 @@ import com.smart.campus.admin.entity.vo.ResourceDownloadVO;
 import com.smart.campus.admin.entity.vo.ResourceInfoVO;
 import com.smart.campus.admin.entity.vo.ResourcePlayVO;
 import com.smart.campus.admin.entity.vo.ResourceUploadTaskVO;
+import com.smart.campus.admin.entity.vo.ResourceUploaderOptionVO;
 import com.smart.campus.controller.ABaseController;
 import com.smart.campus.entity.query.ResourceInfoQuery;
 import com.smart.campus.entity.vo.PaginationResultVo;
@@ -51,6 +53,7 @@ import java.util.List;
  * 模块前缀 resourceInfo，包含目录树、目录增删改、文件列表、上传 / 重新上传 / 下载 / 转移 / 删除。
  */
 @RestController
+@RequiresPermission("resourceManage")
 @RequestMapping("/resourceInfo")
 @Validated
 public class ResourceInfoController extends ABaseController {
@@ -75,6 +78,14 @@ public class ResourceInfoController extends ABaseController {
     @GetMapping("loadDirectoryTree")
     public ResponseVo<List<ResourceDirectoryVO>> loadDirectoryTree() {
         return getSuccessResponseVo(resourceInfoAdminBiz.loadDirectoryTree());
+    }
+
+    /**
+     * 加载上传人选项（供资源选择弹窗按上传人筛选）
+     */
+    @GetMapping("getUploaderOptions")
+    public ResponseVo<List<ResourceUploaderOptionVO>> getUploaderOptions() {
+        return getSuccessResponseVo(resourceInfoAdminBiz.getUploaderOptions());
     }
 
     /**

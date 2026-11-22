@@ -1,5 +1,6 @@
 package com.smart.campus.admin.controller;
 
+import com.smart.campus.admin.annotation.RequiresPermission;
 import com.smart.campus.admin.biz.DepartmentAdminBiz;
 import com.smart.campus.admin.entity.dto.DepartmentSaveDTO;
 import com.smart.campus.admin.entity.dto.DepartmentSortDTO;
@@ -25,6 +26,7 @@ import java.util.List;
  * 模块前缀 departmentInfo，动作遵循项目通用动词（loadDataList / add / update / delete / detail / getXxxOptions）。
  */
 @RestController
+@RequiresPermission("baseDepartment")
 @RequestMapping("/departmentInfo")
 @Validated
 public class DepartmentInfoController extends ABaseController {

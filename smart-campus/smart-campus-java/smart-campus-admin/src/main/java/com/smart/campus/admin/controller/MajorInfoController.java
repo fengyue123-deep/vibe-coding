@@ -1,5 +1,6 @@
 package com.smart.campus.admin.controller;
 
+import com.smart.campus.admin.annotation.RequiresPermission;
 import com.smart.campus.admin.biz.MajorAdminBiz;
 import com.smart.campus.admin.entity.dto.MajorSaveDTO;
 import com.smart.campus.admin.entity.dto.MajorSortDTO;
@@ -23,6 +24,7 @@ import jakarta.annotation.Resource;
  * 模块前缀 majorInfo，动作遵循项目通用动词（loadDataList / add / update / delete / detail）。
  */
 @RestController
+@RequiresPermission("baseMajor")
 @RequestMapping("/majorInfo")
 @Validated
 public class MajorInfoController extends ABaseController {

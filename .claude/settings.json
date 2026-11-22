@@ -184,7 +184,16 @@
       "Bash(sed -n 1,80p src/stores/user.js)",
       "Bash(sed -n 95,115p /d/vibe-coding/smart-campus/smart-campus-java/smart-campus-admin/src/main/java/com/smart/campus/admin/controller/ClassInfoController.java)",
       "Bash(mvn -q -pl smart-campus-common,smart-campus-admin -am compile -DskipTests)",
-      "Bash(mysql -uroot -p123456 -h127.0.0.1 -e \"SELECT paper_id,paper_name,paper_type,status,total_score FROM \\\\`smart-campus\\\\`.paper_info;\")"
+      "Bash(mysql -uroot -p123456 -h127.0.0.1 -e \"SELECT paper_id,paper_name,paper_type,status,total_score FROM \\\\`smart-campus\\\\`.paper_info;\")",
+      "Bash(grep -rn \"findListByClassIds\\\\|findListByMajorIds\\\\|findListByUserIds\" smart-campus-common/src/main/java/com/smart/campus/service --include=*.java)",
+      "Bash(ls mvnw*)",
+      "Bash(mvn -q -pl smart-campus-admin -am compile -DskipTests)",
+      "Bash(wc -l src/views/teach/exam/*.vue src/components/*.vue)",
+      "Bash(grep -n \"RequestMapping\\\\|GetMapping\\\\|PostMapping\\\\|public ResponseVo\\\\|public .*load\\\\|getXxxOptions\\\\|class .*Controller\" *.java)",
+      "Bash(grep -rn \"ControllerAdvice\\\\|ExceptionHandler\" --include=*.java smart-campus-common/src/main/java smart-campus-admin/src/main/java)",
+      "Bash(curl -s -m 5 http://localhost:6061/api/adminAuth/menus)",
+      "Bash(grep -rn -B2 -A2 \"Options\" *.java)",
+      "Bash(grep -rn \"uploader\" --include=*.java --include=*.xml smart-campus-admin smart-campus-common smart-campus-web)"
     ],
     "additionalDirectories": [
       "d:\\vibe-coding"

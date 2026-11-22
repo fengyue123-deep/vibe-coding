@@ -153,4 +153,11 @@ public class ResourceInfoServiceImpl implements ResourceInfoService {
 		return this.resourceInfoMapper.selectByResourceIds(resourceIds);
 	}
 
+	/**
+	 * 查询上传过文件的用户ID（去重）
+	*/
+	public List<Integer> findUploaderIds(){
+		return this.resourceInfoMapper.selectUploaderIds();
+	}
+
 }

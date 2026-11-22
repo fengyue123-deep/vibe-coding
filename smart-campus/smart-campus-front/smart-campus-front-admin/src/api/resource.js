@@ -19,6 +19,14 @@ export function loadDirectoryTree() {
   })
 }
 
+// 加载资源上传人选项（供资源选择弹窗按上传人筛选）
+export function loadResourceUploaderOptions() {
+  return request({
+    url: '/resourceInfo/getUploaderOptions',
+    method: 'get'
+  })
+}
+
 // 新增目录
 export function addDirectory(data) {
   return request({

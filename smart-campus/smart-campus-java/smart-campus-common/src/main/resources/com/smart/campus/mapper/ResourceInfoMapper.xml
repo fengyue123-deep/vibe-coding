@@ -596,6 +596,13 @@
 		group by parent_id
 	</select>
 
+			<!--查询上传过文件的用户ID（去重，仅文件节点）-->
+	<select id="selectUploaderIds" resultType="java.lang.Integer">
+		select distinct upload_user_id
+		from resource_info
+		where node_type = 2 and upload_user_id is not null
+	</select>
+
 			<!--批量更新目录排序-->
 	<update id="updateSortBatch" parameterType="java.util.List">
 		update resource_info set sort_order = case resource_id

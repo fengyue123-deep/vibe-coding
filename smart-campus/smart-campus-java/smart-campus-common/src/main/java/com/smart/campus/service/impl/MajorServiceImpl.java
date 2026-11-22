@@ -75,6 +75,16 @@ public class MajorServiceImpl implements MajorService {
 	}
 
 	/**
+	 * 按专业ID集合批量查询
+	*/
+	public List<Major> findListByMajorIds(List<Long> majorIds){
+		if (majorIds == null || majorIds.isEmpty()){
+			return new java.util.ArrayList<>();
+		}
+		return this.majorMapper.selectByMajorIds(majorIds);
+	}
+
+	/**
 	 * 根据MajorId查询
 	*/
 	public Major getByMajorId(Long majorId){

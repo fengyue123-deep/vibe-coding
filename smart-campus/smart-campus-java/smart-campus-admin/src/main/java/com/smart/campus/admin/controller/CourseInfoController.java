@@ -1,5 +1,6 @@
 package com.smart.campus.admin.controller;
 
+import com.smart.campus.admin.annotation.RequiresPermission;
 import com.smart.campus.admin.biz.CourseArrangementAdminBiz;
 import com.smart.campus.admin.biz.CourseInfoAdminBiz;
 import com.smart.campus.admin.entity.dto.ChapterIdDTO;
@@ -32,6 +33,7 @@ import java.util.List;
  * 模块前缀 courseInfo，覆盖课程主体维护与课程编排（章节 → 课时 → 课时资源）。
  */
 @RestController
+@RequiresPermission("teachCourse")
 @RequestMapping("/courseInfo")
 @Validated
 public class CourseInfoController extends ABaseController {

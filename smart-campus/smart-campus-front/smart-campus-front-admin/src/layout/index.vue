@@ -4,26 +4,28 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
 import { adminLogout } from '@/api/auth'
-import menuList from '@/router/menu'
 import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 
+// 导航菜单由后端按当前登录角色下发，不再使用静态配置
+const menus = computed(() => userStore.menus || [])
+
 const activeMenuIndex = ref(0)
 const activeChildPath = ref('')
 
 // 根据路由路径同步选中态
 function syncActive() {
-  const index = menuList.findIndex((menu) =>
-    menu.children.some((child) => child.path === route.path)
+  const index = menus.value.findIndex((menu) =>
+    (menu.children || []).some((child) => child.path === route.path)
   )
   activeMenuIndex.value = index >= 0 ? index : 0
   activeChildPath.value = route.path
 }
 
-syncActive()
+watch(menus, () => syncActive(), { immediate: true })
 
 watch(
   () => route.path,
@@ -31,14 +33,24 @@ watch(
 )
 
 // 当前选中的一级菜单
-const activeMenu = computed(() => menuList[activeMenuIndex.value] || menuList[0])
+const activeMenu = computed(() => menus.value[activeMenuIndex.value] || menus.value[0])
+
+// 当前一级菜单下的二级菜单
+const asideChildren = computed(() => activeMenu.value?.children || [])
 
 function handleMenuClick(index) {
+  const firstChild = menus.value[index]?.children?.[0]
+  if (!firstChild?.path) {
+    return
+  }
   activeMenuIndex.value = index
-  router.push(menuList[index].children[0].path)
+  router.push(firstChild.path)
 }
 
 function handleChildClick(child) {
+  if (!child.path) {
+    return
+  }
   activeChildPath.value = child.path
   router.push(child.path)
 }
@@ -75,13 +87,13 @@ async function handleUserCommand(command) {
 
       <nav class="header-menu">
         <div
-          v-for="(menu, index) in menuList"
-          :key="menu.code"
+          v-for="(menu, index) in menus"
+          :key="menu.menuId"
           class="header-menu-item"
           :class="{ 'is-active': activeMenuIndex === index }"
           @click="handleMenuClick(index)"
         >
-          {{ menu.name }}
+          {{ menu.menuName }}
         </div>
       </nav>
 
@@ -111,23 +123,27 @@ async function handleUserCommand(command) {
       <aside class="app-aside">
         <div class="aside-title">
           <span class="aside-title-bar"></span>
-          <span class="aside-title-text">{{ activeMenu.name }}</span>
+          <span class="aside-title-text">{{ activeMenu?.menuName || '导航菜单' }}</span>
         </div>
         <div class="aside-menu">
           <div
-            v-for="child in activeMenu.children"
-            :key="child.code"
+            v-for="child in asideChildren"
+            :key="child.menuId"
             class="aside-menu-item"
             :class="{ 'is-active': activeChildPath === child.path }"
             @click="handleChildClick(child)"
           >
-            {{ child.name }}
+            {{ child.menuName }}
           </div>
         </div>
       </aside>
 
       <section class="app-content">
-        <router-view />
+        <el-empty
+          v-if="!menus.length"
+          description="暂无可用菜单，请联系管理员分配权限"
+        />
+        <router-view v-else />
       </section>
     </main>
   </div>

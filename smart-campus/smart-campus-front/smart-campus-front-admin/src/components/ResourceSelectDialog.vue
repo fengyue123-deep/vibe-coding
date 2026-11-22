@@ -5,7 +5,12 @@ import { ElMessage } from 'element-plus'
 import BaseDialog from '@/components/BaseDialog.vue'
 import BaseDataTable from '@/components/BaseDataTable.vue'
 import { folderIcon } from '@/views/resource/resource/resourceIcons'
-import { getResourceCover, loadDirectoryTree, loadResourceList } from '@/api/resource'
+import {
+  getResourceCover,
+  loadDirectoryTree,
+  loadResourceList,
+  loadResourceUploaderOptions
+} from '@/api/resource'
 
 const ROOT_DIRECTORY_ID = '0'
 
@@ -70,6 +75,8 @@ const visible = computed({
 
 const keyword = ref('')
 const typeFilter = ref('')
+const uploaderId = ref('')
+const uploaderOptions = ref([])
 const loading = ref(false)
 
 const pageData = ref({ totalCount: 0, pageSize: props.pageSize, pageNo: 1, pageTotal: 0, list: [] })
@@ -199,7 +206,8 @@ async function loadList() {
       resourceNameFuzzy: keyword.value.trim() || undefined,
       resourceType: typeFilter.value === ''
         ? (props.resourceType === '' || props.resourceType == null ? undefined : Number(props.resourceType))
-        : typeFilter.value
+        : typeFilter.value,
+      uploadUserId: uploaderId.value === '' ? undefined : uploaderId.value
     })
     pageData.value = data
     pageNo.value = data.pageNo || pageNo.value
@@ -217,7 +225,17 @@ function handleSearch() {
 function handleReset() {
   keyword.value = ''
   typeFilter.value = ''
+  uploaderId.value = ''
   handleSearch()
+}
+
+async function loadUploaderOptions() {
+  try {
+    uploaderOptions.value = (await loadResourceUploaderOptions()) || []
+  } catch (e) {
+    // 上传人选项加载失败时不影响资源列表使用
+    uploaderOptions.value = []
+  }
 }
 
 function handlePageChange({ pageNo: no, pageSize: size }) {
@@ -250,11 +268,13 @@ watch(
     if (!val) return
     keyword.value = ''
     typeFilter.value = ''
+    uploaderId.value = ''
     clearSelection()
     pageNo.value = 1
     pageSize.value = props.pageSize
     selectedDirectoryId.value = ROOT_DIRECTORY_ID
     loadList()
+    loadUploaderOptions()
     await loadTree()
     nextTick(() => treeRef.value?.setCurrentKey(ROOT_DIRECTORY_ID))
   }
@@ -316,6 +336,21 @@ watch(
               :key="item.value"
               :label="item.label"
               :value="item.value"
+            />
+          </el-select>
+          <el-select
+            v-model="uploaderId"
+            placeholder="全部上传人"
+            clearable
+            filterable
+            class="select-uploader"
+            @change="handleSearch"
+          >
+            <el-option
+              v-for="item in uploaderOptions"
+              :key="item.userId"
+              :label="item.realName"
+              :value="item.userId"
             />
           </el-select>
           <el-button type="primary" @click="handleSearch">
@@ -477,6 +512,10 @@ watch(
     }
 
     .select-type {
+      width: 150px;
+    }
+
+    .select-uploader {
       width: 150px;
     }
 

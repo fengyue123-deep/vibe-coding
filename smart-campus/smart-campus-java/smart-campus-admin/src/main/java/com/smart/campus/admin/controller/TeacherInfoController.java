@@ -1,5 +1,6 @@
 package com.smart.campus.admin.controller;
 
+import com.smart.campus.admin.annotation.RequiresPermission;
 import com.smart.campus.admin.biz.TeacherAdminBiz;
 import com.smart.campus.admin.entity.dto.TeacherSaveDTO;
 import com.smart.campus.admin.entity.vo.TeacherVO;
@@ -22,6 +23,7 @@ import jakarta.annotation.Resource;
  * 模块前缀 teacherInfo，动作遵循项目通用动词（loadDataList / add / update / delete / detail）。
  */
 @RestController
+@RequiresPermission("baseTeacher")
 @RequestMapping("/teacherInfo")
 @Validated
 public class TeacherInfoController extends ABaseController {

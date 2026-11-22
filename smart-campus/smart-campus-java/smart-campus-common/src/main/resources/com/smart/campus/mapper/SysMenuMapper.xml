@@ -1,0 +1,321 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.SysMenuMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.SysMenu">
+		<!-- 菜单ID -->
+		<id column="menu_id" property="menuId" />
+		<!-- 父级菜单ID，0为顶级 -->
+		<result column="parent_id" property="parentId" />
+		<!-- 菜单名称 -->
+		<result column="menu_name" property="menuName" />
+		<!-- 前端路由路径 -->
+		<result column="path" property="path" />
+		<!-- 权限编码（菜单/按钮对应后端权限注释解值） -->
+		<result column="permission_code" property="permissionCode" />
+		<!-- 排序 -->
+		<result column="sort" property="sort" />
+		<!-- 状态：1正常 0停用 -->
+		<result column="status" property="status" />
+		<!-- 创建时间 -->
+		<result column="create_time" property="createTime" />
+		<!-- 更新时间 -->
+		<result column="update_time" property="updateTime" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		menu_id,parent_id,menu_name,path,permission_code,sort,status,create_time,update_time
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.menuId!=null">
+			and menu_id= #{query.menuId}
+		</if>
+		<if test="query.parentId!=null">
+			and parent_id= #{query.parentId}
+		</if>
+		<if test="query.menuName!=null and query.menuName!=''">
+			and menu_name= #{query.menuName}
+		</if>
+		<if test="query.path!=null and query.path!=''">
+			and path= #{query.path}
+		</if>
+		<if test="query.permissionCode!=null and query.permissionCode!=''">
+			and permission_code= #{query.permissionCode}
+		</if>
+		<if test="query.sort!=null">
+			and sort= #{query.sort}
+		</if>
+		<if test="query.status!=null">
+			and status= #{query.status}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+		<if test="query.updateTime!=null">
+			and update_time= #{query.updateTime}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.menuNameFuzzy != null and query.menuNameFuzzy != ''">
+			and menu_name like concat('%',#{query.menuNameFuzzy},'%')
+		</if>
+		<if test="query.pathFuzzy != null and query.pathFuzzy != ''">
+			and path like concat('%',#{query.pathFuzzy},'%')
+		</if>
+		<if test="query.permissionCodeFuzzy != null and query.permissionCodeFuzzy != ''">
+			and permission_code like concat('%',#{query.permissionCodeFuzzy},'%')
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.updateTimeStart != null and query.updateTimeStart != ''">
+			<![CDATA[ and update_time >= str_to_date(#{query.updateTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.updateTimeEnd != null and query.updateTimeEnd != ''">
+			<![CDATA[ and update_time < date_sub(str_to_date(#{query.updateTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from sys_menu<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from sys_menu<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.SysMenu">
+		<selectKey keyProperty="bean.menu_id" resultType="Long" order="AFTER">
+			SELECT LAST_INSERT_ID()
+		</selectKey>
+			INSERT INTO sys_menu 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.menuId!=null">
+				menu_id,
+			</if>
+			<if test="bean.parentId!=null">
+				parent_id,
+			</if>
+			<if test="bean.menuName!=null">
+				menu_name,
+			</if>
+			<if test="bean.path!=null">
+				path,
+			</if>
+			<if test="bean.permissionCode!=null">
+				permission_code,
+			</if>
+			<if test="bean.sort!=null">
+				sort,
+			</if>
+			<if test="bean.status!=null">
+				status,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.menuId!=null">
+				#{bean.menuId},
+			</if>
+			<if test="bean.parentId!=null">
+				#{bean.parentId},
+			</if>
+			<if test="bean.menuName!=null">
+				#{bean.menuName},
+			</if>
+			<if test="bean.path!=null">
+				#{bean.path},
+			</if>
+			<if test="bean.permissionCode!=null">
+				#{bean.permissionCode},
+			</if>
+			<if test="bean.sort!=null">
+				#{bean.sort},
+			</if>
+			<if test="bean.status!=null">
+				#{bean.status},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.SysMenu">
+			INSERT INTO sys_menu 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.menuId!=null">
+				menu_id,
+			</if>
+			<if test="bean.parentId!=null">
+				parent_id,
+			</if>
+			<if test="bean.menuName!=null">
+				menu_name,
+			</if>
+			<if test="bean.path!=null">
+				path,
+			</if>
+			<if test="bean.permissionCode!=null">
+				permission_code,
+			</if>
+			<if test="bean.sort!=null">
+				sort,
+			</if>
+			<if test="bean.status!=null">
+				status,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.menuId!=null">
+				#{bean.menuId},
+			</if>
+			<if test="bean.parentId!=null">
+				#{bean.parentId},
+			</if>
+			<if test="bean.menuName!=null">
+				#{bean.menuName},
+			</if>
+			<if test="bean.path!=null">
+				#{bean.path},
+			</if>
+			<if test="bean.permissionCode!=null">
+				#{bean.permissionCode},
+			</if>
+			<if test="bean.sort!=null">
+				#{bean.sort},
+			</if>
+			<if test="bean.status!=null">
+				#{bean.status},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.parentId!=null">
+				 parent_id = values(parent_id),
+			</if>
+			<if test="bean.menuName!=null">
+				 menu_name = values(menu_name),
+			</if>
+			<if test="bean.path!=null">
+				 path = values(path),
+			</if>
+			<if test="bean.permissionCode!=null">
+				 permission_code = values(permission_code),
+			</if>
+			<if test="bean.sort!=null">
+				 sort = values(sort),
+			</if>
+			<if test="bean.status!=null">
+				 status = values(status),
+			</if>
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+			<if test="bean.updateTime!=null">
+				 update_time = values(update_time),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.SysMenu" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO sys_menu (parent_id,menu_name,path,permission_code,sort,status,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.parentId},#{item.menuName},#{item.path},#{item.permissionCode},#{item.sort},#{item.status},#{item.createTime},#{item.updateTime})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.SysMenu" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO sys_menu (parent_id,menu_name,path,permission_code,sort,status,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.parentId},#{item.menuName},#{item.path},#{item.permissionCode},#{item.sort},#{item.status},#{item.createTime},#{item.updateTime})
+		</foreach>
+			on DUPLICATE key update
+			parent_id =values(parent_id),menu_name =values(menu_name),path =values(path),permission_code =values(permission_code),sort =values(sort),status =values(status),create_time =values(create_time),update_time =values(update_time)
+	</insert>
+
+			<!--通过MenuId查询-->
+	<select id="selectByMenuId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from sys_menu where menu_id =#{menuId} 
+	</select>
+
+			<!--通过MenuId删除-->
+	<delete id="deleteByMenuId">
+		delete from sys_menu where menu_id =#{menuId} 
+	</delete>
+
+			<!--通过MenuId修改-->
+	<update id="updateByMenuId" parameterType="com.smart.campus.entity.po.SysMenu">
+		update sys_menu
+		<set>
+			<if test="bean.menuId!=null">
+				menu_id=#{bean.menuId},
+			</if>
+			<if test="bean.parentId!=null">
+				parent_id=#{bean.parentId},
+			</if>
+			<if test="bean.menuName!=null">
+				menu_name=#{bean.menuName},
+			</if>
+			<if test="bean.path!=null">
+				path=#{bean.path},
+			</if>
+			<if test="bean.permissionCode!=null">
+				permission_code=#{bean.permissionCode},
+			</if>
+			<if test="bean.sort!=null">
+				sort=#{bean.sort},
+			</if>
+			<if test="bean.status!=null">
+				status=#{bean.status},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where menu_id =#{menuId} 
+	</update>
+
+</mapper>

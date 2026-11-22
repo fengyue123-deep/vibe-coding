@@ -11,6 +11,7 @@ import com.smart.campus.admin.entity.vo.ResourceDirectoryVO;
 import com.smart.campus.admin.entity.vo.ResourceDownloadVO;
 import com.smart.campus.admin.entity.vo.ResourceInfoVO;
 import com.smart.campus.admin.entity.vo.ResourcePlayVO;
+import com.smart.campus.admin.entity.vo.ResourceUploaderOptionVO;
 import com.smart.campus.entity.po.ResourceInfo;
 import com.smart.campus.entity.po.SysUser;
 import com.smart.campus.entity.query.ResourceInfoQuery;
@@ -158,6 +159,25 @@ public class ResourceInfoAdminBiz {
                 .map(po -> convert(po, uploaderNameMap))
                 .collect(Collectors.toList());
         return new PaginationResultVo<>(page.getTotalCount(), page.getPageSize(), page.getPageNo(), page.getPageTotal(), voList);
+    }
+
+    /**
+     * 加载上传过文件的上传人选项（按名称排序），供资源选择弹窗按上传人筛选
+     */
+    public List<ResourceUploaderOptionVO> getUploaderOptions() {
+        List<Integer> uploaderIds = resourceInfoService.findUploaderIds();
+        if (uploaderIds == null || uploaderIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<Long> userIds = uploaderIds.stream().filter(java.util.Objects::nonNull)
+                .map(Integer::longValue).collect(Collectors.toList());
+        List<ResourceUploaderOptionVO> options = new ArrayList<>();
+        for (SysUser user : sysUserService.findListByUserIds(userIds)) {
+            String name = StringUtils.hasText(user.getRealName()) ? user.getRealName() : user.getUsername();
+            options.add(new ResourceUploaderOptionVO(user.getUserId(), name));
+        }
+        options.sort((a, b) -> String.valueOf(a.getRealName()).compareTo(String.valueOf(b.getRealName())));
+        return options;
     }
 
     /**

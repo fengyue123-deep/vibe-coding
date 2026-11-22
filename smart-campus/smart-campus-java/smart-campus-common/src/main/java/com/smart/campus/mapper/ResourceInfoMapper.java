@@ -61,4 +61,9 @@ public interface ResourceInfoMapper<T, P> extends BaseMapper<T, P>{
 	*/
 	List<T> selectByResourceIds(@Param("resourceIds")List<String> resourceIds);
 
+	/**
+	 * 查询上传过文件的用户ID（去重，仅文件节点）
+	*/
+	List<Integer> selectUploaderIds();
+
 }

@@ -1,5 +1,6 @@
 package com.smart.campus.admin.controller;
 
+import com.smart.campus.admin.annotation.RequiresPermission;
 import com.smart.campus.admin.biz.ExamInfoAdminBiz;
 import com.smart.campus.admin.entity.dto.ExamIdDTO;
 import com.smart.campus.admin.entity.dto.ExamSaveDTO;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 模块前缀 examInfo，动作遵循项目通用动词（loadDataList / add / update / delete / detail / getXxxOptions）。
  */
 @RestController
+@RequiresPermission("teachExam")
 @RequestMapping("/examInfo")
 @Validated
 public class ExamInfoController extends ABaseController {

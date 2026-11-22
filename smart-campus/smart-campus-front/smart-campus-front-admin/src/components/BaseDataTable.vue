@@ -73,6 +73,16 @@ const props = defineProps({
   pagerCount: {
     type: Number,
     default: 7
+  },
+  // 树形表格配置：{ children: 'children', hasChildren: 'hasChildren' }，配置后 rowKey 必填
+  treeProps: {
+    type: Object,
+    default: null
+  },
+  // 树形表格默认展开全部节点
+  defaultExpandAll: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -166,6 +176,8 @@ defineExpose({ clearSelection })
         v-loading="loading"
         :data="tableList"
         :row-key="rowKey || undefined"
+        :tree-props="treeProps || undefined"
+        :default-expand-all="defaultExpandAll"
         :height="tableHeight"
         :border="border"
         class="table-body"

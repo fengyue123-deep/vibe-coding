@@ -1,5 +1,6 @@
 package com.smart.campus.admin.controller;
 
+import com.smart.campus.admin.annotation.RequiresPermission;
 import com.smart.campus.admin.biz.PaperInfoAdminBiz;
 import com.smart.campus.admin.entity.dto.PaperSaveDTO;
 import com.smart.campus.admin.entity.dto.PaperStatusDTO;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 模块前缀 paperInfo，动作遵循项目通用动词（loadDataList / add / update / delete / detail）。
  */
 @RestController
+@RequiresPermission("teachPaper")
 @RequestMapping("/paperInfo")
 @Validated
 public class PaperInfoController extends ABaseController {

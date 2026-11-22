@@ -19,6 +19,14 @@ export function adminLogin(data) {
   })
 }
 
+// 当前登录用户可见菜单与权限编码
+export function getAdminMenus() {
+  return request({
+    url: '/adminAuth/menus',
+    method: 'get'
+  })
+}
+
 // 退出登录
 export function adminLogout() {
   return request({

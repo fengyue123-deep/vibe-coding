@@ -360,6 +360,15 @@
 		 where major_code =#{majorCode}
 	</update>
 
+	<!--按专业ID集合批量查询-->
+	<select id="selectByMajorIds" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from major
+		where major_id in
+		<foreach collection="majorIds" item="majorId" open="(" separator="," close=")">
+			#{majorId}
+		</foreach>
+	</select>
+
 	<!--批量更新排序：一次 UPDATE 按 CASE 逐行设置 sort-->
 	<update id="updateSortBatch" parameterType="java.util.List">
 		update major set sort = case major_id
