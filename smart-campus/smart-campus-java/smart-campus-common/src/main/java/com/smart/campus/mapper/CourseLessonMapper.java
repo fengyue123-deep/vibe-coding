@@ -35,4 +35,9 @@ public interface CourseLessonMapper<T, P> extends BaseMapper<T, P>{
 	*/
 	Integer deleteByCourseId(@Param("courseId")String courseId);
 
+	/**
+	 * 按课时ID集合删除课时
+	*/
+	Integer deleteByLessonIds(@Param("lessonIds")List<String> lessonIds);
+
 }

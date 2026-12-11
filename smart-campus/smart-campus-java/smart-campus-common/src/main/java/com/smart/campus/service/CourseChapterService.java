@@ -66,5 +66,10 @@ public interface CourseChapterService {
 	*/
 	Integer deleteByCourseId(String courseId);
 
+	/**
+	 * 按章节ID集合删除章节
+	*/
+	Integer deleteByChapterIds(List<String> chapterIds);
+
 
 }

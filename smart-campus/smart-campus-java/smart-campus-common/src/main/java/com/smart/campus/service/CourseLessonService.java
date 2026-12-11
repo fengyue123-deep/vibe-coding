@@ -66,5 +66,10 @@ public interface CourseLessonService {
 	*/
 	Integer deleteByCourseId(String courseId);
 
+	/**
+	 * 按课时ID集合删除课时
+	*/
+	Integer deleteByLessonIds(List<String> lessonIds);
+
 
 }

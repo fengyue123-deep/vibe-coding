@@ -114,5 +114,15 @@ public class CourseChapterServiceImpl implements CourseChapterService {
 		return this.courseChapterMapper.deleteByCourseId(courseId);
 	}
 
+	/**
+	 * 按章节ID集合删除章节
+	 */
+	public Integer deleteByChapterIds(List<String> chapterIds){
+		if (chapterIds == null || chapterIds.isEmpty()){
+			return 0;
+		}
+		return this.courseChapterMapper.deleteByChapterIds(chapterIds);
+	}
+
 
 }

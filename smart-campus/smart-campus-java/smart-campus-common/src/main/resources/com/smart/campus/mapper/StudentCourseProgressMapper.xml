@@ -1,0 +1,459 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.StudentCourseProgressMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.StudentCourseProgress">
+		<!-- 主键 -->
+		<id column="id" property="id" />
+		<!-- 学生ID（student.user_id） -->
+		<result column="student_id" property="studentId" />
+		<!-- 课程ID（course_info.course_id） -->
+		<result column="course_id" property="courseId" />
+		<!-- 课程进度百分比：0.00-100.00 -->
+		<result column="progress" property="progress" />
+		<!-- 累计学习时长（秒） -->
+		<result column="learn_seconds" property="learnSeconds" />
+		<!-- 最近学习课时ID，用于“继续学习”入口 -->
+		<result column="last_lesson_id" property="lastLessonId" />
+		<!-- 首次学习时间 -->
+		<result column="start_time" property="startTime" />
+		<!-- 最近学习时间 -->
+		<result column="last_study_time" property="lastStudyTime" />
+		<!-- 学完时间（进度达到100时写入） -->
+		<result column="finish_time" property="finishTime" />
+		<!-- 创建时间 -->
+		<result column="create_time" property="createTime" />
+		<!-- 更新时间 -->
+		<result column="update_time" property="updateTime" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		id,student_id,course_id,progress,learn_seconds,last_lesson_id,start_time,last_study_time,finish_time,create_time,update_time
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.id!=null">
+			and id= #{query.id}
+		</if>
+		<if test="query.studentId!=null">
+			and student_id= #{query.studentId}
+		</if>
+		<if test="query.courseId!=null and query.courseId!=''">
+			and course_id= #{query.courseId}
+		</if>
+		<if test="query.progress!=null">
+			and progress= #{query.progress}
+		</if>
+		<if test="query.learnSeconds!=null">
+			and learn_seconds= #{query.learnSeconds}
+		</if>
+		<if test="query.lastLessonId!=null and query.lastLessonId!=''">
+			and last_lesson_id= #{query.lastLessonId}
+		</if>
+		<if test="query.startTime!=null">
+			and start_time= #{query.startTime}
+		</if>
+		<if test="query.lastStudyTime!=null">
+			and last_study_time= #{query.lastStudyTime}
+		</if>
+		<if test="query.finishTime!=null">
+			and finish_time= #{query.finishTime}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+		<if test="query.updateTime!=null">
+			and update_time= #{query.updateTime}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.courseIdFuzzy != null and query.courseIdFuzzy != ''">
+			and course_id like concat('%',#{query.courseIdFuzzy},'%')
+		</if>
+		<if test="query.lastLessonIdFuzzy != null and query.lastLessonIdFuzzy != ''">
+			and last_lesson_id like concat('%',#{query.lastLessonIdFuzzy},'%')
+		</if>
+		<if test="query.startTimeStart != null and query.startTimeStart != ''">
+			<![CDATA[ and start_time >= str_to_date(#{query.startTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.startTimeEnd != null and query.startTimeEnd != ''">
+			<![CDATA[ and start_time < date_sub(str_to_date(#{query.startTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.lastStudyTimeStart != null and query.lastStudyTimeStart != ''">
+			<![CDATA[ and last_study_time >= str_to_date(#{query.lastStudyTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.lastStudyTimeEnd != null and query.lastStudyTimeEnd != ''">
+			<![CDATA[ and last_study_time < date_sub(str_to_date(#{query.lastStudyTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.finishTimeStart != null and query.finishTimeStart != ''">
+			<![CDATA[ and finish_time >= str_to_date(#{query.finishTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.finishTimeEnd != null and query.finishTimeEnd != ''">
+			<![CDATA[ and finish_time < date_sub(str_to_date(#{query.finishTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.updateTimeStart != null and query.updateTimeStart != ''">
+			<![CDATA[ and update_time >= str_to_date(#{query.updateTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.updateTimeEnd != null and query.updateTimeEnd != ''">
+			<![CDATA[ and update_time < date_sub(str_to_date(#{query.updateTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from student_course_progress<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from student_course_progress<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.StudentCourseProgress">
+		<selectKey keyProperty="bean.id" resultType="Long" order="AFTER">
+			SELECT LAST_INSERT_ID()
+		</selectKey>
+			INSERT INTO student_course_progress 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.id!=null">
+				id,
+			</if>
+			<if test="bean.studentId!=null">
+				student_id,
+			</if>
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.progress!=null">
+				progress,
+			</if>
+			<if test="bean.learnSeconds!=null">
+				learn_seconds,
+			</if>
+			<if test="bean.lastLessonId!=null">
+				last_lesson_id,
+			</if>
+			<if test="bean.startTime!=null">
+				start_time,
+			</if>
+			<if test="bean.lastStudyTime!=null">
+				last_study_time,
+			</if>
+			<if test="bean.finishTime!=null">
+				finish_time,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.id!=null">
+				#{bean.id},
+			</if>
+			<if test="bean.studentId!=null">
+				#{bean.studentId},
+			</if>
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.progress!=null">
+				#{bean.progress},
+			</if>
+			<if test="bean.learnSeconds!=null">
+				#{bean.learnSeconds},
+			</if>
+			<if test="bean.lastLessonId!=null">
+				#{bean.lastLessonId},
+			</if>
+			<if test="bean.startTime!=null">
+				#{bean.startTime},
+			</if>
+			<if test="bean.lastStudyTime!=null">
+				#{bean.lastStudyTime},
+			</if>
+			<if test="bean.finishTime!=null">
+				#{bean.finishTime},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.StudentCourseProgress">
+			INSERT INTO student_course_progress 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.id!=null">
+				id,
+			</if>
+			<if test="bean.studentId!=null">
+				student_id,
+			</if>
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.progress!=null">
+				progress,
+			</if>
+			<if test="bean.learnSeconds!=null">
+				learn_seconds,
+			</if>
+			<if test="bean.lastLessonId!=null">
+				last_lesson_id,
+			</if>
+			<if test="bean.startTime!=null">
+				start_time,
+			</if>
+			<if test="bean.lastStudyTime!=null">
+				last_study_time,
+			</if>
+			<if test="bean.finishTime!=null">
+				finish_time,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.id!=null">
+				#{bean.id},
+			</if>
+			<if test="bean.studentId!=null">
+				#{bean.studentId},
+			</if>
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.progress!=null">
+				#{bean.progress},
+			</if>
+			<if test="bean.learnSeconds!=null">
+				#{bean.learnSeconds},
+			</if>
+			<if test="bean.lastLessonId!=null">
+				#{bean.lastLessonId},
+			</if>
+			<if test="bean.startTime!=null">
+				#{bean.startTime},
+			</if>
+			<if test="bean.lastStudyTime!=null">
+				#{bean.lastStudyTime},
+			</if>
+			<if test="bean.finishTime!=null">
+				#{bean.finishTime},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.progress!=null">
+				 progress = values(progress),
+			</if>
+			<if test="bean.learnSeconds!=null">
+				 learn_seconds = values(learn_seconds),
+			</if>
+			<if test="bean.lastLessonId!=null">
+				 last_lesson_id = values(last_lesson_id),
+			</if>
+			<if test="bean.startTime!=null">
+				 start_time = values(start_time),
+			</if>
+			<if test="bean.lastStudyTime!=null">
+				 last_study_time = values(last_study_time),
+			</if>
+			<if test="bean.finishTime!=null">
+				 finish_time = values(finish_time),
+			</if>
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+			<if test="bean.updateTime!=null">
+				 update_time = values(update_time),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.StudentCourseProgress" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO student_course_progress (student_id,course_id,progress,learn_seconds,last_lesson_id,start_time,last_study_time,finish_time,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.studentId},#{item.courseId},#{item.progress},#{item.learnSeconds},#{item.lastLessonId},#{item.startTime},#{item.lastStudyTime},#{item.finishTime},#{item.createTime},#{item.updateTime})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.StudentCourseProgress" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO student_course_progress (student_id,course_id,progress,learn_seconds,last_lesson_id,start_time,last_study_time,finish_time,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.studentId},#{item.courseId},#{item.progress},#{item.learnSeconds},#{item.lastLessonId},#{item.startTime},#{item.lastStudyTime},#{item.finishTime},#{item.createTime},#{item.updateTime})
+		</foreach>
+			on DUPLICATE key update
+			student_id =values(student_id),course_id =values(course_id),progress =values(progress),learn_seconds =values(learn_seconds),last_lesson_id =values(last_lesson_id),start_time =values(start_time),last_study_time =values(last_study_time),finish_time =values(finish_time),create_time =values(create_time),update_time =values(update_time)
+	</insert>
+
+			<!--批量写入课程进度（依赖唯一键 student_id + course_id，存在则覆盖汇总值）-->
+	<insert id="upsertBatch">
+			INSERT INTO student_course_progress (student_id,course_id,progress,learn_seconds,last_lesson_id,start_time,last_study_time,finish_time,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.studentId},#{item.courseId},#{item.progress},#{item.learnSeconds},#{item.lastLessonId},#{item.startTime},#{item.lastStudyTime},#{item.finishTime},#{item.createTime},#{item.updateTime})
+		</foreach>
+			on DUPLICATE key update
+			progress = values(progress),
+			learn_seconds = values(learn_seconds),
+			last_lesson_id = values(last_lesson_id),
+			start_time = coalesce(start_time, values(start_time)),
+			last_study_time = greatest(last_study_time, values(last_study_time)),
+			finish_time = coalesce(finish_time, values(finish_time)),
+			update_time = values(update_time)
+	</insert>
+
+			<!--批量刷新课程进度（课程编排变更后重算，学完时间可被清空）-->
+	<insert id="refreshBatch">
+			INSERT INTO student_course_progress (student_id,course_id,progress,learn_seconds,last_lesson_id,start_time,last_study_time,finish_time,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.studentId},#{item.courseId},#{item.progress},#{item.learnSeconds},#{item.lastLessonId},#{item.startTime},#{item.lastStudyTime},#{item.finishTime},#{item.createTime},#{item.updateTime})
+		</foreach>
+			on DUPLICATE key update
+			progress = values(progress),
+			learn_seconds = values(learn_seconds),
+			last_lesson_id = values(last_lesson_id),
+			start_time = coalesce(start_time, values(start_time)),
+			last_study_time = values(last_study_time),
+			finish_time = values(finish_time),
+			update_time = values(update_time)
+	</insert>
+
+			<!--通过Id查询-->
+	<select id="selectById" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from student_course_progress where id =#{id} 
+	</select>
+
+			<!--通过Id删除-->
+	<delete id="deleteById">
+		delete from student_course_progress where id =#{id} 
+	</delete>
+
+			<!--通过Id修改-->
+	<update id="updateById" parameterType="com.smart.campus.entity.po.StudentCourseProgress">
+		update student_course_progress
+		<set>
+			<if test="bean.id!=null">
+				id=#{bean.id},
+			</if>
+			<if test="bean.studentId!=null">
+				student_id=#{bean.studentId},
+			</if>
+			<if test="bean.courseId!=null">
+				course_id=#{bean.courseId},
+			</if>
+			<if test="bean.progress!=null">
+				progress=#{bean.progress},
+			</if>
+			<if test="bean.learnSeconds!=null">
+				learn_seconds=#{bean.learnSeconds},
+			</if>
+			<if test="bean.lastLessonId!=null">
+				last_lesson_id=#{bean.lastLessonId},
+			</if>
+			<if test="bean.startTime!=null">
+				start_time=#{bean.startTime},
+			</if>
+			<if test="bean.lastStudyTime!=null">
+				last_study_time=#{bean.lastStudyTime},
+			</if>
+			<if test="bean.finishTime!=null">
+				finish_time=#{bean.finishTime},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where id =#{id} 
+	</update>
+
+			<!--通过StudentIdAndCourseId查询-->
+	<select id="selectByStudentIdAndCourseId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from student_course_progress where student_id =#{studentId}  and course_id =#{courseId} 
+	</select>
+
+			<!--通过StudentIdAndCourseId删除-->
+	<delete id="deleteByStudentIdAndCourseId">
+		delete from student_course_progress where student_id =#{studentId}  and course_id =#{courseId} 
+	</delete>
+
+			<!--通过StudentIdAndCourseId修改-->
+	<update id="updateByStudentIdAndCourseId" parameterType="com.smart.campus.entity.po.StudentCourseProgress">
+		update student_course_progress
+		<set>
+			<if test="bean.id!=null">
+				id=#{bean.id},
+			</if>
+			<if test="bean.studentId!=null">
+				student_id=#{bean.studentId},
+			</if>
+			<if test="bean.courseId!=null">
+				course_id=#{bean.courseId},
+			</if>
+			<if test="bean.progress!=null">
+				progress=#{bean.progress},
+			</if>
+			<if test="bean.learnSeconds!=null">
+				learn_seconds=#{bean.learnSeconds},
+			</if>
+			<if test="bean.lastLessonId!=null">
+				last_lesson_id=#{bean.lastLessonId},
+			</if>
+			<if test="bean.startTime!=null">
+				start_time=#{bean.startTime},
+			</if>
+			<if test="bean.lastStudyTime!=null">
+				last_study_time=#{bean.lastStudyTime},
+			</if>
+			<if test="bean.finishTime!=null">
+				finish_time=#{bean.finishTime},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where student_id =#{studentId}  and course_id =#{courseId} 
+	</update>
+
+</mapper>

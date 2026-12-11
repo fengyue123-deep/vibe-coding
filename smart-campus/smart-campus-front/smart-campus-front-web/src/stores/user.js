@@ -1,12 +1,20 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 
-import { getToken, setToken as saveToken, removeToken } from '@/utils/token'
+import {
+  getToken,
+  getUserInfo,
+  removeToken,
+  removeUserInfo,
+  setToken as saveToken,
+  setUserInfo as saveUserInfo
+} from '@/utils/token'
 
 // 学生端登录态 store：token + 学生信息
+// token 与用户信息通过 utils/token 与 localStorage 同步，刷新页面不丢失。
 export const useUserStore = defineStore('studentUser', () => {
   const token = ref(getToken())
-  const userInfo = ref({})
+  const userInfo = ref(getUserInfo())
 
   // 头像文字：无头像时取姓名首字符
   const avatarText = computed(() => {
@@ -20,13 +28,15 @@ export const useUserStore = defineStore('studentUser', () => {
   }
 
   function setUserInfo(info) {
-    userInfo.value = info
+    userInfo.value = info || {}
+    saveUserInfo(info)
   }
 
   function logout() {
     token.value = ''
     userInfo.value = {}
     removeToken()
+    removeUserInfo()
   }
 
   return {

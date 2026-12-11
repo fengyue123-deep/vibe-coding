@@ -20,6 +20,7 @@ spring:
     redis:
       host: 127.0.0.1
       port: 6379
+      password: 123456
   #elasticsearch相关
   elasticsearch:
     uris: http://localhost:9200
@@ -31,6 +32,9 @@ mybatis:
 #项目目录
 project:
   folder: d:/LocalResource/smart-campus/
+#资源文件目录（与管理端保持一致，用于读取课程封面）
+resource:
+  file-dir: resource/files
 
 #日志级别
 log:

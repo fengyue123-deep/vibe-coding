@@ -35,4 +35,9 @@ public interface CourseChapterMapper<T, P> extends BaseMapper<T, P>{
 	*/
 	Integer deleteByCourseId(@Param("courseId")String courseId);
 
+	/**
+	 * 按章节ID集合删除章节
+	*/
+	Integer deleteByChapterIds(@Param("chapterIds")List<String> chapterIds);
+
 }

@@ -289,4 +289,12 @@
 		delete from course_chapter where course_id = #{courseId}
 	</delete>
 
+			<!--按章节ID集合删除章节-->
+	<delete id="deleteByChapterIds">
+		delete from course_chapter where chapter_id in
+		<foreach collection="chapterIds" item="chapterId" open="(" separator="," close=")">
+			#{chapterId}
+		</foreach>
+	</delete>
+
 </mapper>

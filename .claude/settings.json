@@ -193,7 +193,13 @@
       "Bash(grep -rn \"ControllerAdvice\\\\|ExceptionHandler\" --include=*.java smart-campus-common/src/main/java smart-campus-admin/src/main/java)",
       "Bash(curl -s -m 5 http://localhost:6061/api/adminAuth/menus)",
       "Bash(grep -rn -B2 -A2 \"Options\" *.java)",
-      "Bash(grep -rn \"uploader\" --include=*.java --include=*.xml smart-campus-admin smart-campus-common smart-campus-web)"
+      "Bash(grep -rn \"uploader\" --include=*.java --include=*.xml smart-campus-admin smart-campus-common smart-campus-web)",
+      "Bash(mvn -q -pl smart-campus-web -am compile -DskipTests)",
+      "Read(//d//**)",
+      "Bash(grep -rn \"playUrl\\\\|hlsUrl\\\\|m3u8\\\\|hls\" ../../../../../../../../../../ --include=*.java -l)",
+      "Bash(mvn -q -pl smart-campus-web -am compile)",
+      "Bash(grep -rn \"coverPath\\\\|coverResourceId\\\\|cover\" --include=*.java smart-campus-admin/src/main/java smart-campus-common/src/main/java)",
+      "Bash(grep -rn \"cover\\\\|coverResourceId\\\\|coverPath\" src --include=*.vue --include=*.js)"
     ],
     "additionalDirectories": [
       "d:\\vibe-coding"

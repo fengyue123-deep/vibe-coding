@@ -1,0 +1,430 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.StudentLearnLogMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.StudentLearnLog">
+		<!-- 主键 -->
+		<id column="id" property="id" />
+		<!-- 学生ID（student.user_id） -->
+		<result column="student_id" property="studentId" />
+		<!-- 课程ID（course_info.course_id） -->
+		<result column="course_id" property="courseId" />
+		<!-- 课时ID；非课时学习（如课程级课件）可为空 -->
+		<result column="lesson_id" property="lessonId" />
+		<!-- 学习资源ID（resource_info.resource_id），非资源学习可为空 -->
+		<result column="resource_id" property="resourceId" />
+		<!-- 学习类型：1视频 2课件 3课后习题 4其他 -->
+		<result column="learn_type" property="learnType" />
+		<!-- 本次学习开始时间 -->
+		<result column="start_time" property="startTime" />
+		<!-- 本次学习结束时间 -->
+		<result column="end_time" property="endTime" />
+		<!-- 本次学习时长（秒） -->
+		<result column="duration" property="duration" />
+		<!-- 本次视频起始播放位置（秒） -->
+		<result column="start_position" property="startPosition" />
+		<!-- 本次视频结束播放位置（秒） -->
+		<result column="end_position" property="endPosition" />
+		<!-- 学习客户端IP -->
+		<result column="ip" property="ip" />
+		<!-- 落库时间 -->
+		<result column="create_time" property="createTime" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		id,student_id,course_id,lesson_id,resource_id,learn_type,start_time,end_time,duration,start_position,end_position,ip,create_time
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.id!=null">
+			and id= #{query.id}
+		</if>
+		<if test="query.studentId!=null">
+			and student_id= #{query.studentId}
+		</if>
+		<if test="query.courseId!=null and query.courseId!=''">
+			and course_id= #{query.courseId}
+		</if>
+		<if test="query.lessonId!=null and query.lessonId!=''">
+			and lesson_id= #{query.lessonId}
+		</if>
+		<if test="query.resourceId!=null and query.resourceId!=''">
+			and resource_id= #{query.resourceId}
+		</if>
+		<if test="query.learnType!=null">
+			and learn_type= #{query.learnType}
+		</if>
+		<if test="query.startTime!=null">
+			and start_time= #{query.startTime}
+		</if>
+		<if test="query.endTime!=null">
+			and end_time= #{query.endTime}
+		</if>
+		<if test="query.duration!=null">
+			and duration= #{query.duration}
+		</if>
+		<if test="query.startPosition!=null">
+			and start_position= #{query.startPosition}
+		</if>
+		<if test="query.endPosition!=null">
+			and end_position= #{query.endPosition}
+		</if>
+		<if test="query.ip!=null and query.ip!=''">
+			and ip= #{query.ip}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.courseIdFuzzy != null and query.courseIdFuzzy != ''">
+			and course_id like concat('%',#{query.courseIdFuzzy},'%')
+		</if>
+		<if test="query.lessonIdFuzzy != null and query.lessonIdFuzzy != ''">
+			and lesson_id like concat('%',#{query.lessonIdFuzzy},'%')
+		</if>
+		<if test="query.resourceIdFuzzy != null and query.resourceIdFuzzy != ''">
+			and resource_id like concat('%',#{query.resourceIdFuzzy},'%')
+		</if>
+		<if test="query.startTimeStart != null and query.startTimeStart != ''">
+			<![CDATA[ and start_time >= str_to_date(#{query.startTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.startTimeEnd != null and query.startTimeEnd != ''">
+			<![CDATA[ and start_time < date_sub(str_to_date(#{query.startTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.endTimeStart != null and query.endTimeStart != ''">
+			<![CDATA[ and end_time >= str_to_date(#{query.endTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.endTimeEnd != null and query.endTimeEnd != ''">
+			<![CDATA[ and end_time < date_sub(str_to_date(#{query.endTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.ipFuzzy != null and query.ipFuzzy != ''">
+			and ip like concat('%',#{query.ipFuzzy},'%')
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from student_learn_log<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from student_learn_log<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.StudentLearnLog">
+		<selectKey keyProperty="bean.id" resultType="Long" order="AFTER">
+			SELECT LAST_INSERT_ID()
+		</selectKey>
+			INSERT INTO student_learn_log 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.id!=null">
+				id,
+			</if>
+			<if test="bean.studentId!=null">
+				student_id,
+			</if>
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.lessonId!=null">
+				lesson_id,
+			</if>
+			<if test="bean.resourceId!=null">
+				resource_id,
+			</if>
+			<if test="bean.learnType!=null">
+				learn_type,
+			</if>
+			<if test="bean.startTime!=null">
+				start_time,
+			</if>
+			<if test="bean.endTime!=null">
+				end_time,
+			</if>
+			<if test="bean.duration!=null">
+				duration,
+			</if>
+			<if test="bean.startPosition!=null">
+				start_position,
+			</if>
+			<if test="bean.endPosition!=null">
+				end_position,
+			</if>
+			<if test="bean.ip!=null">
+				ip,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.id!=null">
+				#{bean.id},
+			</if>
+			<if test="bean.studentId!=null">
+				#{bean.studentId},
+			</if>
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.lessonId!=null">
+				#{bean.lessonId},
+			</if>
+			<if test="bean.resourceId!=null">
+				#{bean.resourceId},
+			</if>
+			<if test="bean.learnType!=null">
+				#{bean.learnType},
+			</if>
+			<if test="bean.startTime!=null">
+				#{bean.startTime},
+			</if>
+			<if test="bean.endTime!=null">
+				#{bean.endTime},
+			</if>
+			<if test="bean.duration!=null">
+				#{bean.duration},
+			</if>
+			<if test="bean.startPosition!=null">
+				#{bean.startPosition},
+			</if>
+			<if test="bean.endPosition!=null">
+				#{bean.endPosition},
+			</if>
+			<if test="bean.ip!=null">
+				#{bean.ip},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.StudentLearnLog">
+			INSERT INTO student_learn_log 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.id!=null">
+				id,
+			</if>
+			<if test="bean.studentId!=null">
+				student_id,
+			</if>
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.lessonId!=null">
+				lesson_id,
+			</if>
+			<if test="bean.resourceId!=null">
+				resource_id,
+			</if>
+			<if test="bean.learnType!=null">
+				learn_type,
+			</if>
+			<if test="bean.startTime!=null">
+				start_time,
+			</if>
+			<if test="bean.endTime!=null">
+				end_time,
+			</if>
+			<if test="bean.duration!=null">
+				duration,
+			</if>
+			<if test="bean.startPosition!=null">
+				start_position,
+			</if>
+			<if test="bean.endPosition!=null">
+				end_position,
+			</if>
+			<if test="bean.ip!=null">
+				ip,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.id!=null">
+				#{bean.id},
+			</if>
+			<if test="bean.studentId!=null">
+				#{bean.studentId},
+			</if>
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.lessonId!=null">
+				#{bean.lessonId},
+			</if>
+			<if test="bean.resourceId!=null">
+				#{bean.resourceId},
+			</if>
+			<if test="bean.learnType!=null">
+				#{bean.learnType},
+			</if>
+			<if test="bean.startTime!=null">
+				#{bean.startTime},
+			</if>
+			<if test="bean.endTime!=null">
+				#{bean.endTime},
+			</if>
+			<if test="bean.duration!=null">
+				#{bean.duration},
+			</if>
+			<if test="bean.startPosition!=null">
+				#{bean.startPosition},
+			</if>
+			<if test="bean.endPosition!=null">
+				#{bean.endPosition},
+			</if>
+			<if test="bean.ip!=null">
+				#{bean.ip},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.studentId!=null">
+				 student_id = values(student_id),
+			</if>
+			<if test="bean.courseId!=null">
+				 course_id = values(course_id),
+			</if>
+			<if test="bean.lessonId!=null">
+				 lesson_id = values(lesson_id),
+			</if>
+			<if test="bean.resourceId!=null">
+				 resource_id = values(resource_id),
+			</if>
+			<if test="bean.learnType!=null">
+				 learn_type = values(learn_type),
+			</if>
+			<if test="bean.startTime!=null">
+				 start_time = values(start_time),
+			</if>
+			<if test="bean.endTime!=null">
+				 end_time = values(end_time),
+			</if>
+			<if test="bean.duration!=null">
+				 duration = values(duration),
+			</if>
+			<if test="bean.startPosition!=null">
+				 start_position = values(start_position),
+			</if>
+			<if test="bean.endPosition!=null">
+				 end_position = values(end_position),
+			</if>
+			<if test="bean.ip!=null">
+				 ip = values(ip),
+			</if>
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.StudentLearnLog" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO student_learn_log (student_id,course_id,lesson_id,resource_id,learn_type,start_time,end_time,duration,start_position,end_position,ip,create_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.studentId},#{item.courseId},#{item.lessonId},#{item.resourceId},#{item.learnType},#{item.startTime},#{item.endTime},#{item.duration},#{item.startPosition},#{item.endPosition},#{item.ip},#{item.createTime})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.StudentLearnLog" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO student_learn_log (student_id,course_id,lesson_id,resource_id,learn_type,start_time,end_time,duration,start_position,end_position,ip,create_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.studentId},#{item.courseId},#{item.lessonId},#{item.resourceId},#{item.learnType},#{item.startTime},#{item.endTime},#{item.duration},#{item.startPosition},#{item.endPosition},#{item.ip},#{item.createTime})
+		</foreach>
+			on DUPLICATE key update
+			student_id =values(student_id),course_id =values(course_id),lesson_id =values(lesson_id),resource_id =values(resource_id),learn_type =values(learn_type),start_time =values(start_time),end_time =values(end_time),duration =values(duration),start_position =values(start_position),end_position =values(end_position),ip =values(ip),create_time =values(create_time)
+	</insert>
+
+			<!--通过Id查询-->
+	<select id="selectById" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from student_learn_log where id =#{id} 
+	</select>
+
+			<!--通过Id删除-->
+	<delete id="deleteById">
+		delete from student_learn_log where id =#{id} 
+	</delete>
+
+			<!--通过Id修改-->
+	<update id="updateById" parameterType="com.smart.campus.entity.po.StudentLearnLog">
+		update student_learn_log
+		<set>
+			<if test="bean.id!=null">
+				id=#{bean.id},
+			</if>
+			<if test="bean.studentId!=null">
+				student_id=#{bean.studentId},
+			</if>
+			<if test="bean.courseId!=null">
+				course_id=#{bean.courseId},
+			</if>
+			<if test="bean.lessonId!=null">
+				lesson_id=#{bean.lessonId},
+			</if>
+			<if test="bean.resourceId!=null">
+				resource_id=#{bean.resourceId},
+			</if>
+			<if test="bean.learnType!=null">
+				learn_type=#{bean.learnType},
+			</if>
+			<if test="bean.startTime!=null">
+				start_time=#{bean.startTime},
+			</if>
+			<if test="bean.endTime!=null">
+				end_time=#{bean.endTime},
+			</if>
+			<if test="bean.duration!=null">
+				duration=#{bean.duration},
+			</if>
+			<if test="bean.startPosition!=null">
+				start_position=#{bean.startPosition},
+			</if>
+			<if test="bean.endPosition!=null">
+				end_position=#{bean.endPosition},
+			</if>
+			<if test="bean.ip!=null">
+				ip=#{bean.ip},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+		</set>
+		 where id =#{id}
+	</update>
+
+			<!--按课时ID集合删除学习记录-->
+	<delete id="deleteByLessonIds">
+		delete from student_learn_log where lesson_id in
+		<foreach collection="lessonIds" item="lessonId" open="(" separator="," close=")">
+			#{lessonId}
+		</foreach>
+	</delete>
+
+</mapper>

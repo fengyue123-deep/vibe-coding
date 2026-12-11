@@ -114,5 +114,15 @@ public class CourseLessonServiceImpl implements CourseLessonService {
 		return this.courseLessonMapper.deleteByCourseId(courseId);
 	}
 
+	/**
+	 * 按课时ID集合删除课时
+	 */
+	public Integer deleteByLessonIds(List<String> lessonIds){
+		if (lessonIds == null || lessonIds.isEmpty()){
+			return 0;
+		}
+		return this.courseLessonMapper.deleteByLessonIds(lessonIds);
+	}
+
 
 }

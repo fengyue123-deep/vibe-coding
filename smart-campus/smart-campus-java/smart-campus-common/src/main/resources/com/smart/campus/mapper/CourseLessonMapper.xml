@@ -338,4 +338,12 @@
 		delete from course_lesson where course_id = #{courseId}
 	</delete>
 
+			<!--按课时ID集合删除课时-->
+	<delete id="deleteByLessonIds">
+		delete from course_lesson where lesson_id in
+		<foreach collection="lessonIds" item="lessonId" open="(" separator="," close=")">
+			#{lessonId}
+		</foreach>
+	</delete>
+
 </mapper>

@@ -5,6 +5,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
+import java.util.List;
 
 /**
  * Redis 基础操作工具
@@ -98,6 +99,13 @@ public class RedisUtils {
      */
     public String leftPop(String key) {
         return stringRedisTemplate.opsForList().leftPop(key);
+    }
+
+    /**
+     * 从列表头部批量取出元素（LPOP key count 语义），队列为空返回空集合
+     */
+    public List<String> leftPop(String key, long count) {
+        return stringRedisTemplate.opsForList().leftPop(key, count);
     }
 
     /**
