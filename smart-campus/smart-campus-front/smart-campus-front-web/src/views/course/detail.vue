@@ -143,6 +143,36 @@ function docSub(doc) {
   return `${(doc.fileExt || '文件').toUpperCase()} · ${formatSize(doc.fileSize)}`
 }
 
+// 课后习题副标题：题数 · 总分（批阅完成后附加已得分）
+function exerciseSub(item) {
+  const count = item.questionCount ?? 0
+  const score = item.totalScore ?? 0
+  const base = `${count} 题 · 共 ${score} 分`
+  if (item.homeworkStatus === 2 && item.homeworkScore != null) {
+    return `${base} · 已得 ${item.homeworkScore} 分`
+  }
+  return base
+}
+
+// 课后习题作答状态：未作答 / 待批阅 / 已完成
+function exerciseAction(item) {
+  if (item.homeworkStatus === 2) {
+    return { text: '查看结果', cls: 'is-done' }
+  }
+  if (item.homeworkStatus === 1) {
+    return { text: '待批阅', cls: 'is-pending' }
+  }
+  return { text: '开始练习', cls: '' }
+}
+
+// 进入课后习题作答（使用 course_resource.id 作为作答标识）
+function openHomework(item) {
+  if (!course.value || !item?.id) {
+    return
+  }
+  router.push(`/courses/${course.value.courseId}/homework/${item.id}`)
+}
+
 async function handleDownloadDoc(doc) {
   try {
     const response = await downloadCourseDoc(doc.resourceId)
@@ -354,14 +384,26 @@ onBeforeUnmount(clearCover)
               <span class="panel-tip">{{ activeExercises.length }} 个</span>
             </div>
             <div v-if="activeExercises.length" class="doc-list">
-              <div v-for="item in activeExercises" :key="item.id" class="doc-item">
+              <div
+                v-for="item in activeExercises"
+                :key="item.id"
+                class="doc-item exercise-item"
+                :class="exerciseAction(item).cls"
+                @click="openHomework(item)"
+              >
                 <div class="doc-icon theme-orange">
-                  <i class="iconfont icon-homework"></i>
+                  <i
+                    class="iconfont"
+                    :class="item.homeworkStatus === 2 ? 'icon-completed' : item.homeworkStatus === 1 ? 'icon-time' : 'icon-homework'"
+                  ></i>
                 </div>
                 <div class="doc-info">
                   <p class="doc-name">{{ item.resourceName }}</p>
-                  <p class="doc-sub">在线练习</p>
+                  <p class="doc-sub">{{ exerciseSub(item) }}</p>
                 </div>
+                <span class="doc-enter" :class="exerciseAction(item).cls">
+                  {{ exerciseAction(item).text }}
+                </span>
               </div>
             </div>
             <p v-else class="panel-empty">本节暂无课后习题</p>
@@ -767,6 +809,60 @@ onBeforeUnmount(clearCover)
 .doc-download {
   flex-shrink: 0;
   padding: 4px 8px;
+}
+
+.exercise-item {
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.exercise-item:hover:not(.is-done):not(.is-pending) {
+  background: #fff8ec;
+  border-color: #ffe0a8;
+}
+
+.exercise-item.is-done:hover,
+.exercise-item.is-pending:hover {
+  box-shadow: 0 4px 12px rgba(31, 78, 153, 0.08);
+}
+
+.doc-enter {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: #f59f00;
+  background: #fff5e0;
+  border-radius: 10px;
+}
+
+.doc-enter.is-done {
+  color: #0f9d6b;
+  background: #e6f8f1;
+}
+
+.doc-enter.is-pending {
+  color: #2f6bff;
+  background: #eef4ff;
+}
+
+.exercise-item.is-done {
+  background: #f2fbf7;
+  border-color: #cdeee0;
+}
+
+.exercise-item.is-done .doc-icon {
+  color: #12b886;
+  background: #e6f8f1;
+}
+
+.exercise-item.is-pending {
+  background: #f3f8ff;
+  border-color: #d6e6ff;
+}
+
+.exercise-item.is-pending .doc-icon {
+  color: #2f6bff;
+  background: #eef4ff;
 }
 
 @media (max-width: 1100px) {

@@ -426,4 +426,12 @@
 		 where exam_id =#{examId} 
 	</update>
 
+			<!--按考试ID集合批量查询-->
+	<select id="selectByExamIds" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from exam_info where exam_id in
+		<foreach collection="examIds" item="examId" open="(" separator="," close=")">
+			#{examId}
+		</foreach>
+	</select>
+
 </mapper>

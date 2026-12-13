@@ -23,7 +23,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['update:modelValue', 'success'])
+const emit = defineEmits(['update:modelValue', 'success', 'grade'])
 
 const dialogVisible = computed({
   get: () => props.modelValue,
@@ -329,6 +329,10 @@ async function handleSubmit() {
 
     <template v-if="!isView" #footer>
       <el-button type="primary" :loading="saving" @click="handleSubmit">保 存</el-button>
+    </template>
+    <template v-else #footer="{ close }">
+      <el-button @click="close">关 闭</el-button>
+      <el-button type="primary" @click="emit('grade', props.row)">批阅试卷</el-button>
     </template>
   </BaseDialog>
 </template>

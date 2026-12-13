@@ -55,5 +55,10 @@ public interface ExamInfoService {
 	*/
 	Integer deleteByExamId(String examId);
 
+	/**
+	 * 按考试ID集合批量查询
+	*/
+	List<ExamInfo> findListByExamIds(List<String> examIds);
+
 
 }

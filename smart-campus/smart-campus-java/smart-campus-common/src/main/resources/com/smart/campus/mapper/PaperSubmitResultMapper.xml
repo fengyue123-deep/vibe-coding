@@ -1,0 +1,609 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.PaperSubmitResultMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.PaperSubmitResult">
+		<!-- 结果ID（UUID） -->
+		<id column="result_id" property="resultId" />
+		<!-- 提交ID（paper_submit.submit_id） -->
+		<result column="submit_id" property="submitId" />
+		<!-- 学生ID（student.user_id，冗余便于成绩统计/排行） -->
+		<result column="student_id" property="studentId" />
+		<!-- 试卷ID（paper_info.paper_id，冗余） -->
+		<result column="paper_id" property="paperId" />
+		<!-- 试卷总分（提交时快照） -->
+		<result column="total_score" property="totalScore" />
+		<!-- 客观题得分（单选/多选/判断自动判分汇总） -->
+		<result column="objective_score" property="objectiveScore" />
+		<!-- 主观题得分（简答人工批阅汇总） -->
+		<result column="subjective_score" property="subjectiveScore" />
+		<!-- 最终得分=客观题得分+主观题得分 -->
+		<result column="score" property="score" />
+		<!-- 及格分（提交时快照，0表示不设） -->
+		<result column="pass_score" property="passScore" />
+		<!-- 是否及格：1及格 0不及格（批阅完成前为NULL） -->
+		<result column="is_pass" property="isPass" />
+		<!-- 客观题答对题数 -->
+		<result column="correct_count" property="correctCount" />
+		<!-- 客观题答错题数 -->
+		<result column="wrong_count" property="wrongCount" />
+		<!-- 简答题总数 -->
+		<result column="subjective_total" property="subjectiveTotal" />
+		<!-- 未批阅简答题数（0表示主观题已批阅完） -->
+		<result column="subjective_pending" property="subjectivePending" />
+		<!-- 最后批阅人ID（sys_user.user_id） -->
+		<result column="graded_by" property="gradedBy" />
+		<!-- 批阅完成时间 -->
+		<result column="graded_time" property="gradedTime" />
+		<!-- 创建时间 -->
+		<result column="create_time" property="createTime" />
+		<!-- 更新时间 -->
+		<result column="update_time" property="updateTime" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		result_id,submit_id,student_id,paper_id,total_score,objective_score,subjective_score,score,pass_score,is_pass,correct_count,wrong_count,subjective_total,subjective_pending,graded_by,graded_time,create_time,update_time
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.resultId!=null and query.resultId!=''">
+			and result_id= #{query.resultId}
+		</if>
+		<if test="query.submitId!=null and query.submitId!=''">
+			and submit_id= #{query.submitId}
+		</if>
+		<if test="query.studentId!=null">
+			and student_id= #{query.studentId}
+		</if>
+		<if test="query.paperId!=null and query.paperId!=''">
+			and paper_id= #{query.paperId}
+		</if>
+		<if test="query.totalScore!=null">
+			and total_score= #{query.totalScore}
+		</if>
+		<if test="query.objectiveScore!=null">
+			and objective_score= #{query.objectiveScore}
+		</if>
+		<if test="query.subjectiveScore!=null">
+			and subjective_score= #{query.subjectiveScore}
+		</if>
+		<if test="query.score!=null">
+			and score= #{query.score}
+		</if>
+		<if test="query.passScore!=null">
+			and pass_score= #{query.passScore}
+		</if>
+		<if test="query.isPass!=null">
+			and is_pass= #{query.isPass}
+		</if>
+		<if test="query.correctCount!=null">
+			and correct_count= #{query.correctCount}
+		</if>
+		<if test="query.wrongCount!=null">
+			and wrong_count= #{query.wrongCount}
+		</if>
+		<if test="query.subjectiveTotal!=null">
+			and subjective_total= #{query.subjectiveTotal}
+		</if>
+		<if test="query.subjectivePending!=null">
+			and subjective_pending= #{query.subjectivePending}
+		</if>
+		<if test="query.gradedBy!=null">
+			and graded_by= #{query.gradedBy}
+		</if>
+		<if test="query.gradedTime!=null">
+			and graded_time= #{query.gradedTime}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+		<if test="query.updateTime!=null">
+			and update_time= #{query.updateTime}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.resultIdFuzzy != null and query.resultIdFuzzy != ''">
+			and result_id like concat('%',#{query.resultIdFuzzy},'%')
+		</if>
+		<if test="query.submitIdFuzzy != null and query.submitIdFuzzy != ''">
+			and submit_id like concat('%',#{query.submitIdFuzzy},'%')
+		</if>
+		<if test="query.paperIdFuzzy != null and query.paperIdFuzzy != ''">
+			and paper_id like concat('%',#{query.paperIdFuzzy},'%')
+		</if>
+		<if test="query.gradedTimeStart != null and query.gradedTimeStart != ''">
+			<![CDATA[ and graded_time >= str_to_date(#{query.gradedTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.gradedTimeEnd != null and query.gradedTimeEnd != ''">
+			<![CDATA[ and graded_time < date_sub(str_to_date(#{query.gradedTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.updateTimeStart != null and query.updateTimeStart != ''">
+			<![CDATA[ and update_time >= str_to_date(#{query.updateTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.updateTimeEnd != null and query.updateTimeEnd != ''">
+			<![CDATA[ and update_time < date_sub(str_to_date(#{query.updateTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from paper_submit_result<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from paper_submit_result<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.PaperSubmitResult">
+
+			INSERT INTO paper_submit_result 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.resultId!=null">
+				result_id,
+			</if>
+			<if test="bean.submitId!=null">
+				submit_id,
+			</if>
+			<if test="bean.studentId!=null">
+				student_id,
+			</if>
+			<if test="bean.paperId!=null">
+				paper_id,
+			</if>
+			<if test="bean.totalScore!=null">
+				total_score,
+			</if>
+			<if test="bean.objectiveScore!=null">
+				objective_score,
+			</if>
+			<if test="bean.subjectiveScore!=null">
+				subjective_score,
+			</if>
+			<if test="bean.score!=null">
+				score,
+			</if>
+			<if test="bean.passScore!=null">
+				pass_score,
+			</if>
+			<if test="bean.isPass!=null">
+				is_pass,
+			</if>
+			<if test="bean.correctCount!=null">
+				correct_count,
+			</if>
+			<if test="bean.wrongCount!=null">
+				wrong_count,
+			</if>
+			<if test="bean.subjectiveTotal!=null">
+				subjective_total,
+			</if>
+			<if test="bean.subjectivePending!=null">
+				subjective_pending,
+			</if>
+			<if test="bean.gradedBy!=null">
+				graded_by,
+			</if>
+			<if test="bean.gradedTime!=null">
+				graded_time,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.resultId!=null">
+				#{bean.resultId},
+			</if>
+			<if test="bean.submitId!=null">
+				#{bean.submitId},
+			</if>
+			<if test="bean.studentId!=null">
+				#{bean.studentId},
+			</if>
+			<if test="bean.paperId!=null">
+				#{bean.paperId},
+			</if>
+			<if test="bean.totalScore!=null">
+				#{bean.totalScore},
+			</if>
+			<if test="bean.objectiveScore!=null">
+				#{bean.objectiveScore},
+			</if>
+			<if test="bean.subjectiveScore!=null">
+				#{bean.subjectiveScore},
+			</if>
+			<if test="bean.score!=null">
+				#{bean.score},
+			</if>
+			<if test="bean.passScore!=null">
+				#{bean.passScore},
+			</if>
+			<if test="bean.isPass!=null">
+				#{bean.isPass},
+			</if>
+			<if test="bean.correctCount!=null">
+				#{bean.correctCount},
+			</if>
+			<if test="bean.wrongCount!=null">
+				#{bean.wrongCount},
+			</if>
+			<if test="bean.subjectiveTotal!=null">
+				#{bean.subjectiveTotal},
+			</if>
+			<if test="bean.subjectivePending!=null">
+				#{bean.subjectivePending},
+			</if>
+			<if test="bean.gradedBy!=null">
+				#{bean.gradedBy},
+			</if>
+			<if test="bean.gradedTime!=null">
+				#{bean.gradedTime},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.PaperSubmitResult">
+			INSERT INTO paper_submit_result 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.resultId!=null">
+				result_id,
+			</if>
+			<if test="bean.submitId!=null">
+				submit_id,
+			</if>
+			<if test="bean.studentId!=null">
+				student_id,
+			</if>
+			<if test="bean.paperId!=null">
+				paper_id,
+			</if>
+			<if test="bean.totalScore!=null">
+				total_score,
+			</if>
+			<if test="bean.objectiveScore!=null">
+				objective_score,
+			</if>
+			<if test="bean.subjectiveScore!=null">
+				subjective_score,
+			</if>
+			<if test="bean.score!=null">
+				score,
+			</if>
+			<if test="bean.passScore!=null">
+				pass_score,
+			</if>
+			<if test="bean.isPass!=null">
+				is_pass,
+			</if>
+			<if test="bean.correctCount!=null">
+				correct_count,
+			</if>
+			<if test="bean.wrongCount!=null">
+				wrong_count,
+			</if>
+			<if test="bean.subjectiveTotal!=null">
+				subjective_total,
+			</if>
+			<if test="bean.subjectivePending!=null">
+				subjective_pending,
+			</if>
+			<if test="bean.gradedBy!=null">
+				graded_by,
+			</if>
+			<if test="bean.gradedTime!=null">
+				graded_time,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.resultId!=null">
+				#{bean.resultId},
+			</if>
+			<if test="bean.submitId!=null">
+				#{bean.submitId},
+			</if>
+			<if test="bean.studentId!=null">
+				#{bean.studentId},
+			</if>
+			<if test="bean.paperId!=null">
+				#{bean.paperId},
+			</if>
+			<if test="bean.totalScore!=null">
+				#{bean.totalScore},
+			</if>
+			<if test="bean.objectiveScore!=null">
+				#{bean.objectiveScore},
+			</if>
+			<if test="bean.subjectiveScore!=null">
+				#{bean.subjectiveScore},
+			</if>
+			<if test="bean.score!=null">
+				#{bean.score},
+			</if>
+			<if test="bean.passScore!=null">
+				#{bean.passScore},
+			</if>
+			<if test="bean.isPass!=null">
+				#{bean.isPass},
+			</if>
+			<if test="bean.correctCount!=null">
+				#{bean.correctCount},
+			</if>
+			<if test="bean.wrongCount!=null">
+				#{bean.wrongCount},
+			</if>
+			<if test="bean.subjectiveTotal!=null">
+				#{bean.subjectiveTotal},
+			</if>
+			<if test="bean.subjectivePending!=null">
+				#{bean.subjectivePending},
+			</if>
+			<if test="bean.gradedBy!=null">
+				#{bean.gradedBy},
+			</if>
+			<if test="bean.gradedTime!=null">
+				#{bean.gradedTime},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.studentId!=null">
+				 student_id = values(student_id),
+			</if>
+			<if test="bean.paperId!=null">
+				 paper_id = values(paper_id),
+			</if>
+			<if test="bean.totalScore!=null">
+				 total_score = values(total_score),
+			</if>
+			<if test="bean.objectiveScore!=null">
+				 objective_score = values(objective_score),
+			</if>
+			<if test="bean.subjectiveScore!=null">
+				 subjective_score = values(subjective_score),
+			</if>
+			<if test="bean.score!=null">
+				 score = values(score),
+			</if>
+			<if test="bean.passScore!=null">
+				 pass_score = values(pass_score),
+			</if>
+			<if test="bean.isPass!=null">
+				 is_pass = values(is_pass),
+			</if>
+			<if test="bean.correctCount!=null">
+				 correct_count = values(correct_count),
+			</if>
+			<if test="bean.wrongCount!=null">
+				 wrong_count = values(wrong_count),
+			</if>
+			<if test="bean.subjectiveTotal!=null">
+				 subjective_total = values(subjective_total),
+			</if>
+			<if test="bean.subjectivePending!=null">
+				 subjective_pending = values(subjective_pending),
+			</if>
+			<if test="bean.gradedBy!=null">
+				 graded_by = values(graded_by),
+			</if>
+			<if test="bean.gradedTime!=null">
+				 graded_time = values(graded_time),
+			</if>
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+			<if test="bean.updateTime!=null">
+				 update_time = values(update_time),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.PaperSubmitResult" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO paper_submit_result (result_id,submit_id,student_id,paper_id,total_score,objective_score,subjective_score,score,pass_score,is_pass,correct_count,wrong_count,subjective_total,subjective_pending,graded_by,graded_time,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.resultId},#{item.submitId},#{item.studentId},#{item.paperId},#{item.totalScore},#{item.objectiveScore},#{item.subjectiveScore},#{item.score},#{item.passScore},#{item.isPass},#{item.correctCount},#{item.wrongCount},#{item.subjectiveTotal},#{item.subjectivePending},#{item.gradedBy},#{item.gradedTime},#{item.createTime},#{item.updateTime})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.PaperSubmitResult" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO paper_submit_result (result_id,submit_id,student_id,paper_id,total_score,objective_score,subjective_score,score,pass_score,is_pass,correct_count,wrong_count,subjective_total,subjective_pending,graded_by,graded_time,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.resultId},#{item.submitId},#{item.studentId},#{item.paperId},#{item.totalScore},#{item.objectiveScore},#{item.subjectiveScore},#{item.score},#{item.passScore},#{item.isPass},#{item.correctCount},#{item.wrongCount},#{item.subjectiveTotal},#{item.subjectivePending},#{item.gradedBy},#{item.gradedTime},#{item.createTime},#{item.updateTime})
+		</foreach>
+			on DUPLICATE key update
+			result_id =values(result_id),submit_id =values(submit_id),student_id =values(student_id),paper_id =values(paper_id),total_score =values(total_score),objective_score =values(objective_score),subjective_score =values(subjective_score),score =values(score),pass_score =values(pass_score),is_pass =values(is_pass),correct_count =values(correct_count),wrong_count =values(wrong_count),subjective_total =values(subjective_total),subjective_pending =values(subjective_pending),graded_by =values(graded_by),graded_time =values(graded_time),create_time =values(create_time),update_time =values(update_time)
+	</insert>
+
+			<!--通过ResultId查询-->
+	<select id="selectByResultId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from paper_submit_result where result_id =#{resultId} 
+	</select>
+
+			<!--通过ResultId删除-->
+	<delete id="deleteByResultId">
+		delete from paper_submit_result where result_id =#{resultId} 
+	</delete>
+
+			<!--通过ResultId修改-->
+	<update id="updateByResultId" parameterType="com.smart.campus.entity.po.PaperSubmitResult">
+		update paper_submit_result
+		<set>
+			<if test="bean.resultId!=null">
+				result_id=#{bean.resultId},
+			</if>
+			<if test="bean.submitId!=null">
+				submit_id=#{bean.submitId},
+			</if>
+			<if test="bean.studentId!=null">
+				student_id=#{bean.studentId},
+			</if>
+			<if test="bean.paperId!=null">
+				paper_id=#{bean.paperId},
+			</if>
+			<if test="bean.totalScore!=null">
+				total_score=#{bean.totalScore},
+			</if>
+			<if test="bean.objectiveScore!=null">
+				objective_score=#{bean.objectiveScore},
+			</if>
+			<if test="bean.subjectiveScore!=null">
+				subjective_score=#{bean.subjectiveScore},
+			</if>
+			<if test="bean.score!=null">
+				score=#{bean.score},
+			</if>
+			<if test="bean.passScore!=null">
+				pass_score=#{bean.passScore},
+			</if>
+			<if test="bean.isPass!=null">
+				is_pass=#{bean.isPass},
+			</if>
+			<if test="bean.correctCount!=null">
+				correct_count=#{bean.correctCount},
+			</if>
+			<if test="bean.wrongCount!=null">
+				wrong_count=#{bean.wrongCount},
+			</if>
+			<if test="bean.subjectiveTotal!=null">
+				subjective_total=#{bean.subjectiveTotal},
+			</if>
+			<if test="bean.subjectivePending!=null">
+				subjective_pending=#{bean.subjectivePending},
+			</if>
+			<if test="bean.gradedBy!=null">
+				graded_by=#{bean.gradedBy},
+			</if>
+			<if test="bean.gradedTime!=null">
+				graded_time=#{bean.gradedTime},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where result_id =#{resultId} 
+	</update>
+
+			<!--通过SubmitId查询-->
+	<select id="selectBySubmitId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from paper_submit_result where submit_id =#{submitId} 
+	</select>
+
+			<!--通过SubmitId删除-->
+	<delete id="deleteBySubmitId">
+		delete from paper_submit_result where submit_id =#{submitId} 
+	</delete>
+
+			<!--按提交ID集合批量查询-->
+	<select id="selectBySubmitIds" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from paper_submit_result where submit_id in
+		<foreach collection="submitIds" item="submitId" open="(" separator="," close=")">
+			#{submitId}
+		</foreach>
+	</select>
+
+			<!--通过SubmitId修改-->
+	<update id="updateBySubmitId" parameterType="com.smart.campus.entity.po.PaperSubmitResult">
+		update paper_submit_result
+		<set>
+			<if test="bean.resultId!=null">
+				result_id=#{bean.resultId},
+			</if>
+			<if test="bean.submitId!=null">
+				submit_id=#{bean.submitId},
+			</if>
+			<if test="bean.studentId!=null">
+				student_id=#{bean.studentId},
+			</if>
+			<if test="bean.paperId!=null">
+				paper_id=#{bean.paperId},
+			</if>
+			<if test="bean.totalScore!=null">
+				total_score=#{bean.totalScore},
+			</if>
+			<if test="bean.objectiveScore!=null">
+				objective_score=#{bean.objectiveScore},
+			</if>
+			<if test="bean.subjectiveScore!=null">
+				subjective_score=#{bean.subjectiveScore},
+			</if>
+			<if test="bean.score!=null">
+				score=#{bean.score},
+			</if>
+			<if test="bean.passScore!=null">
+				pass_score=#{bean.passScore},
+			</if>
+			<if test="bean.isPass!=null">
+				is_pass=#{bean.isPass},
+			</if>
+			<if test="bean.correctCount!=null">
+				correct_count=#{bean.correctCount},
+			</if>
+			<if test="bean.wrongCount!=null">
+				wrong_count=#{bean.wrongCount},
+			</if>
+			<if test="bean.subjectiveTotal!=null">
+				subjective_total=#{bean.subjectiveTotal},
+			</if>
+			<if test="bean.subjectivePending!=null">
+				subjective_pending=#{bean.subjectivePending},
+			</if>
+			<if test="bean.gradedBy!=null">
+				graded_by=#{bean.gradedBy},
+			</if>
+			<if test="bean.gradedTime!=null">
+				graded_time=#{bean.gradedTime},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where submit_id =#{submitId} 
+	</update>
+
+</mapper>

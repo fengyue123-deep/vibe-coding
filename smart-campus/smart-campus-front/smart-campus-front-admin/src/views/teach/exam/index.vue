@@ -1,10 +1,13 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 import BaseDataTable from '@/components/BaseDataTable.vue'
 import ExamFormDialog from './ExamFormDialog.vue'
 import { loadExamList, deleteExam, updateExamStatus, loadExamFormOptions } from '@/api/exam'
+
+const router = useRouter()
 
 // ---------- 搜索条件 ----------
 const searchForm = reactive({
@@ -133,6 +136,13 @@ async function handleStatusChange(row) {
 function handleDialogSuccess() {
   dialogVisible.value = false
   loadList()
+}
+
+// 从详情弹窗进入考试批阅
+function handleGrade(exam) {
+  if (!exam?.examId) return
+  dialogVisible.value = false
+  router.push(`/teach-business/exam/grade/${exam.examId}`)
 }
 
 onMounted(() => {
@@ -352,6 +362,7 @@ onMounted(() => {
       :mode="dialogMode"
       :row="currentRow"
       @success="handleDialogSuccess"
+      @grade="handleGrade"
     />
   </div>
 </template>

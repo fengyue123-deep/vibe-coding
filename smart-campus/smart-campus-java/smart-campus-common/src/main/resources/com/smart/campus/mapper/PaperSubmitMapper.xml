@@ -1,0 +1,621 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.PaperSubmitMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.PaperSubmit">
+		<!-- 提交ID（UUID） -->
+		<id column="submit_id" property="submitId" />
+		<!-- 提交类型：1考试 2课后习题 -->
+		<result column="submit_type" property="submitType" />
+		<!-- 学生ID（student.user_id） -->
+		<result column="student_id" property="studentId" />
+		<!-- 学生班级ID（快照，class_info.class_id） -->
+		<result column="class_id" property="classId" />
+		<!-- 试卷ID（paper_info.paper_id） -->
+		<result column="paper_id" property="paperId" />
+		<!-- 试卷类型快照：1课后习题 2考试试卷 -->
+		<result column="paper_type" property="paperType" />
+		<!-- 考试ID（submit_type=1 时有值，exam_info.exam_id） -->
+		<result column="exam_id" property="examId" />
+		<!-- 课后习题资源ID（submit_type=2 时有值，course_resource.id） -->
+		<result column="course_resource_id" property="courseResourceId" />
+		<!-- 课程ID（快照，course_info.course_id） -->
+		<result column="course_id" property="courseId" />
+		<!-- 课时ID（快照，course_lesson.lesson_id） -->
+		<result column="lesson_id" property="lessonId" />
+		<!-- 提交状态：0作答中(草稿) 1已提交待批阅 2批阅完成 -->
+		<result column="status" property="status" />
+		<!-- 提交时间（status>=1 时写入） -->
+		<result column="submit_time" property="submitTime" />
+		<!-- 作答用时（秒） -->
+		<result column="duration_seconds" property="durationSeconds" />
+		<!-- 提交客户端IP -->
+		<result column="submit_ip" property="submitIp" />
+		<!-- 创建时间 -->
+		<result column="create_time" property="createTime" />
+		<!-- 更新时间 -->
+		<result column="update_time" property="updateTime" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		submit_id,submit_type,student_id,class_id,paper_id,paper_type,exam_id,course_resource_id,course_id,lesson_id,status,submit_time,duration_seconds,submit_ip,create_time,update_time
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.submitId!=null and query.submitId!=''">
+			and submit_id= #{query.submitId}
+		</if>
+		<if test="query.submitType!=null">
+			and submit_type= #{query.submitType}
+		</if>
+		<if test="query.studentId!=null">
+			and student_id= #{query.studentId}
+		</if>
+		<if test="query.classId!=null">
+			and class_id= #{query.classId}
+		</if>
+		<if test="query.paperId!=null and query.paperId!=''">
+			and paper_id= #{query.paperId}
+		</if>
+		<if test="query.paperType!=null">
+			and paper_type= #{query.paperType}
+		</if>
+		<if test="query.examId!=null and query.examId!=''">
+			and exam_id= #{query.examId}
+		</if>
+		<if test="query.courseResourceId!=null and query.courseResourceId!=''">
+			and course_resource_id= #{query.courseResourceId}
+		</if>
+		<if test="query.courseId!=null and query.courseId!=''">
+			and course_id= #{query.courseId}
+		</if>
+		<if test="query.lessonId!=null and query.lessonId!=''">
+			and lesson_id= #{query.lessonId}
+		</if>
+		<if test="query.status!=null">
+			and status= #{query.status}
+		</if>
+		<if test="query.submitTime!=null">
+			and submit_time= #{query.submitTime}
+		</if>
+		<if test="query.durationSeconds!=null">
+			and duration_seconds= #{query.durationSeconds}
+		</if>
+		<if test="query.submitIp!=null and query.submitIp!=''">
+			and submit_ip= #{query.submitIp}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+		<if test="query.updateTime!=null">
+			and update_time= #{query.updateTime}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.submitIdFuzzy != null and query.submitIdFuzzy != ''">
+			and submit_id like concat('%',#{query.submitIdFuzzy},'%')
+		</if>
+		<if test="query.paperIdFuzzy != null and query.paperIdFuzzy != ''">
+			and paper_id like concat('%',#{query.paperIdFuzzy},'%')
+		</if>
+		<if test="query.examIdFuzzy != null and query.examIdFuzzy != ''">
+			and exam_id like concat('%',#{query.examIdFuzzy},'%')
+		</if>
+		<if test="query.courseResourceIdFuzzy != null and query.courseResourceIdFuzzy != ''">
+			and course_resource_id like concat('%',#{query.courseResourceIdFuzzy},'%')
+		</if>
+		<if test="query.courseIdFuzzy != null and query.courseIdFuzzy != ''">
+			and course_id like concat('%',#{query.courseIdFuzzy},'%')
+		</if>
+		<if test="query.lessonIdFuzzy != null and query.lessonIdFuzzy != ''">
+			and lesson_id like concat('%',#{query.lessonIdFuzzy},'%')
+		</if>
+		<if test="query.submitTimeStart != null and query.submitTimeStart != ''">
+			<![CDATA[ and submit_time >= str_to_date(#{query.submitTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.submitTimeEnd != null and query.submitTimeEnd != ''">
+			<![CDATA[ and submit_time < date_sub(str_to_date(#{query.submitTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.submitIpFuzzy != null and query.submitIpFuzzy != ''">
+			and submit_ip like concat('%',#{query.submitIpFuzzy},'%')
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.updateTimeStart != null and query.updateTimeStart != ''">
+			<![CDATA[ and update_time >= str_to_date(#{query.updateTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.updateTimeEnd != null and query.updateTimeEnd != ''">
+			<![CDATA[ and update_time < date_sub(str_to_date(#{query.updateTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from paper_submit<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from paper_submit<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.PaperSubmit">
+
+			INSERT INTO paper_submit 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.submitId!=null">
+				submit_id,
+			</if>
+			<if test="bean.submitType!=null">
+				submit_type,
+			</if>
+			<if test="bean.studentId!=null">
+				student_id,
+			</if>
+			<if test="bean.classId!=null">
+				class_id,
+			</if>
+			<if test="bean.paperId!=null">
+				paper_id,
+			</if>
+			<if test="bean.paperType!=null">
+				paper_type,
+			</if>
+			<if test="bean.examId!=null">
+				exam_id,
+			</if>
+			<if test="bean.courseResourceId!=null">
+				course_resource_id,
+			</if>
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.lessonId!=null">
+				lesson_id,
+			</if>
+			<if test="bean.status!=null">
+				status,
+			</if>
+			<if test="bean.submitTime!=null">
+				submit_time,
+			</if>
+			<if test="bean.durationSeconds!=null">
+				duration_seconds,
+			</if>
+			<if test="bean.submitIp!=null">
+				submit_ip,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.submitId!=null">
+				#{bean.submitId},
+			</if>
+			<if test="bean.submitType!=null">
+				#{bean.submitType},
+			</if>
+			<if test="bean.studentId!=null">
+				#{bean.studentId},
+			</if>
+			<if test="bean.classId!=null">
+				#{bean.classId},
+			</if>
+			<if test="bean.paperId!=null">
+				#{bean.paperId},
+			</if>
+			<if test="bean.paperType!=null">
+				#{bean.paperType},
+			</if>
+			<if test="bean.examId!=null">
+				#{bean.examId},
+			</if>
+			<if test="bean.courseResourceId!=null">
+				#{bean.courseResourceId},
+			</if>
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.lessonId!=null">
+				#{bean.lessonId},
+			</if>
+			<if test="bean.status!=null">
+				#{bean.status},
+			</if>
+			<if test="bean.submitTime!=null">
+				#{bean.submitTime},
+			</if>
+			<if test="bean.durationSeconds!=null">
+				#{bean.durationSeconds},
+			</if>
+			<if test="bean.submitIp!=null">
+				#{bean.submitIp},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.PaperSubmit">
+			INSERT INTO paper_submit 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.submitId!=null">
+				submit_id,
+			</if>
+			<if test="bean.submitType!=null">
+				submit_type,
+			</if>
+			<if test="bean.studentId!=null">
+				student_id,
+			</if>
+			<if test="bean.classId!=null">
+				class_id,
+			</if>
+			<if test="bean.paperId!=null">
+				paper_id,
+			</if>
+			<if test="bean.paperType!=null">
+				paper_type,
+			</if>
+			<if test="bean.examId!=null">
+				exam_id,
+			</if>
+			<if test="bean.courseResourceId!=null">
+				course_resource_id,
+			</if>
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.lessonId!=null">
+				lesson_id,
+			</if>
+			<if test="bean.status!=null">
+				status,
+			</if>
+			<if test="bean.submitTime!=null">
+				submit_time,
+			</if>
+			<if test="bean.durationSeconds!=null">
+				duration_seconds,
+			</if>
+			<if test="bean.submitIp!=null">
+				submit_ip,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.submitId!=null">
+				#{bean.submitId},
+			</if>
+			<if test="bean.submitType!=null">
+				#{bean.submitType},
+			</if>
+			<if test="bean.studentId!=null">
+				#{bean.studentId},
+			</if>
+			<if test="bean.classId!=null">
+				#{bean.classId},
+			</if>
+			<if test="bean.paperId!=null">
+				#{bean.paperId},
+			</if>
+			<if test="bean.paperType!=null">
+				#{bean.paperType},
+			</if>
+			<if test="bean.examId!=null">
+				#{bean.examId},
+			</if>
+			<if test="bean.courseResourceId!=null">
+				#{bean.courseResourceId},
+			</if>
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.lessonId!=null">
+				#{bean.lessonId},
+			</if>
+			<if test="bean.status!=null">
+				#{bean.status},
+			</if>
+			<if test="bean.submitTime!=null">
+				#{bean.submitTime},
+			</if>
+			<if test="bean.durationSeconds!=null">
+				#{bean.durationSeconds},
+			</if>
+			<if test="bean.submitIp!=null">
+				#{bean.submitIp},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.submitType!=null">
+				 submit_type = values(submit_type),
+			</if>
+			<if test="bean.classId!=null">
+				 class_id = values(class_id),
+			</if>
+			<if test="bean.paperId!=null">
+				 paper_id = values(paper_id),
+			</if>
+			<if test="bean.paperType!=null">
+				 paper_type = values(paper_type),
+			</if>
+			<if test="bean.courseId!=null">
+				 course_id = values(course_id),
+			</if>
+			<if test="bean.lessonId!=null">
+				 lesson_id = values(lesson_id),
+			</if>
+			<if test="bean.status!=null">
+				 status = values(status),
+			</if>
+			<if test="bean.submitTime!=null">
+				 submit_time = values(submit_time),
+			</if>
+			<if test="bean.durationSeconds!=null">
+				 duration_seconds = values(duration_seconds),
+			</if>
+			<if test="bean.submitIp!=null">
+				 submit_ip = values(submit_ip),
+			</if>
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+			<if test="bean.updateTime!=null">
+				 update_time = values(update_time),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.PaperSubmit" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO paper_submit (submit_id,submit_type,student_id,class_id,paper_id,paper_type,exam_id,course_resource_id,course_id,lesson_id,status,submit_time,duration_seconds,submit_ip,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.submitId},#{item.submitType},#{item.studentId},#{item.classId},#{item.paperId},#{item.paperType},#{item.examId},#{item.courseResourceId},#{item.courseId},#{item.lessonId},#{item.status},#{item.submitTime},#{item.durationSeconds},#{item.submitIp},#{item.createTime},#{item.updateTime})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.PaperSubmit" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO paper_submit (submit_id,submit_type,student_id,class_id,paper_id,paper_type,exam_id,course_resource_id,course_id,lesson_id,status,submit_time,duration_seconds,submit_ip,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.submitId},#{item.submitType},#{item.studentId},#{item.classId},#{item.paperId},#{item.paperType},#{item.examId},#{item.courseResourceId},#{item.courseId},#{item.lessonId},#{item.status},#{item.submitTime},#{item.durationSeconds},#{item.submitIp},#{item.createTime},#{item.updateTime})
+		</foreach>
+			on DUPLICATE key update
+			submit_id =values(submit_id),submit_type =values(submit_type),student_id =values(student_id),class_id =values(class_id),paper_id =values(paper_id),paper_type =values(paper_type),exam_id =values(exam_id),course_resource_id =values(course_resource_id),course_id =values(course_id),lesson_id =values(lesson_id),status =values(status),submit_time =values(submit_time),duration_seconds =values(duration_seconds),submit_ip =values(submit_ip),create_time =values(create_time),update_time =values(update_time)
+	</insert>
+
+			<!--通过SubmitId查询-->
+	<select id="selectBySubmitId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from paper_submit where submit_id =#{submitId} 
+	</select>
+
+			<!--通过SubmitId删除-->
+	<delete id="deleteBySubmitId">
+		delete from paper_submit where submit_id =#{submitId} 
+	</delete>
+
+			<!--通过SubmitId修改-->
+	<update id="updateBySubmitId" parameterType="com.smart.campus.entity.po.PaperSubmit">
+		update paper_submit
+		<set>
+			<if test="bean.submitId!=null">
+				submit_id=#{bean.submitId},
+			</if>
+			<if test="bean.submitType!=null">
+				submit_type=#{bean.submitType},
+			</if>
+			<if test="bean.studentId!=null">
+				student_id=#{bean.studentId},
+			</if>
+			<if test="bean.classId!=null">
+				class_id=#{bean.classId},
+			</if>
+			<if test="bean.paperId!=null">
+				paper_id=#{bean.paperId},
+			</if>
+			<if test="bean.paperType!=null">
+				paper_type=#{bean.paperType},
+			</if>
+			<if test="bean.examId!=null">
+				exam_id=#{bean.examId},
+			</if>
+			<if test="bean.courseResourceId!=null">
+				course_resource_id=#{bean.courseResourceId},
+			</if>
+			<if test="bean.courseId!=null">
+				course_id=#{bean.courseId},
+			</if>
+			<if test="bean.lessonId!=null">
+				lesson_id=#{bean.lessonId},
+			</if>
+			<if test="bean.status!=null">
+				status=#{bean.status},
+			</if>
+			<if test="bean.submitTime!=null">
+				submit_time=#{bean.submitTime},
+			</if>
+			<if test="bean.durationSeconds!=null">
+				duration_seconds=#{bean.durationSeconds},
+			</if>
+			<if test="bean.submitIp!=null">
+				submit_ip=#{bean.submitIp},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where submit_id =#{submitId} 
+	</update>
+
+			<!--通过StudentIdAndExamId查询-->
+	<select id="selectByStudentIdAndExamId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from paper_submit where student_id =#{studentId}  and exam_id =#{examId} 
+	</select>
+
+			<!--通过StudentIdAndExamId删除-->
+	<delete id="deleteByStudentIdAndExamId">
+		delete from paper_submit where student_id =#{studentId}  and exam_id =#{examId} 
+	</delete>
+
+			<!--通过StudentIdAndExamId修改-->
+	<update id="updateByStudentIdAndExamId" parameterType="com.smart.campus.entity.po.PaperSubmit">
+		update paper_submit
+		<set>
+			<if test="bean.submitId!=null">
+				submit_id=#{bean.submitId},
+			</if>
+			<if test="bean.submitType!=null">
+				submit_type=#{bean.submitType},
+			</if>
+			<if test="bean.studentId!=null">
+				student_id=#{bean.studentId},
+			</if>
+			<if test="bean.classId!=null">
+				class_id=#{bean.classId},
+			</if>
+			<if test="bean.paperId!=null">
+				paper_id=#{bean.paperId},
+			</if>
+			<if test="bean.paperType!=null">
+				paper_type=#{bean.paperType},
+			</if>
+			<if test="bean.examId!=null">
+				exam_id=#{bean.examId},
+			</if>
+			<if test="bean.courseResourceId!=null">
+				course_resource_id=#{bean.courseResourceId},
+			</if>
+			<if test="bean.courseId!=null">
+				course_id=#{bean.courseId},
+			</if>
+			<if test="bean.lessonId!=null">
+				lesson_id=#{bean.lessonId},
+			</if>
+			<if test="bean.status!=null">
+				status=#{bean.status},
+			</if>
+			<if test="bean.submitTime!=null">
+				submit_time=#{bean.submitTime},
+			</if>
+			<if test="bean.durationSeconds!=null">
+				duration_seconds=#{bean.durationSeconds},
+			</if>
+			<if test="bean.submitIp!=null">
+				submit_ip=#{bean.submitIp},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where student_id =#{studentId}  and exam_id =#{examId} 
+	</update>
+
+			<!--通过StudentIdAndCourseResourceId查询-->
+	<select id="selectByStudentIdAndCourseResourceId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from paper_submit where student_id =#{studentId}  and course_resource_id =#{courseResourceId} 
+	</select>
+
+			<!--通过StudentIdAndCourseResourceId删除-->
+	<delete id="deleteByStudentIdAndCourseResourceId">
+		delete from paper_submit where student_id =#{studentId}  and course_resource_id =#{courseResourceId} 
+	</delete>
+
+			<!--通过StudentIdAndCourseResourceId修改-->
+	<update id="updateByStudentIdAndCourseResourceId" parameterType="com.smart.campus.entity.po.PaperSubmit">
+		update paper_submit
+		<set>
+			<if test="bean.submitId!=null">
+				submit_id=#{bean.submitId},
+			</if>
+			<if test="bean.submitType!=null">
+				submit_type=#{bean.submitType},
+			</if>
+			<if test="bean.studentId!=null">
+				student_id=#{bean.studentId},
+			</if>
+			<if test="bean.classId!=null">
+				class_id=#{bean.classId},
+			</if>
+			<if test="bean.paperId!=null">
+				paper_id=#{bean.paperId},
+			</if>
+			<if test="bean.paperType!=null">
+				paper_type=#{bean.paperType},
+			</if>
+			<if test="bean.examId!=null">
+				exam_id=#{bean.examId},
+			</if>
+			<if test="bean.courseResourceId!=null">
+				course_resource_id=#{bean.courseResourceId},
+			</if>
+			<if test="bean.courseId!=null">
+				course_id=#{bean.courseId},
+			</if>
+			<if test="bean.lessonId!=null">
+				lesson_id=#{bean.lessonId},
+			</if>
+			<if test="bean.status!=null">
+				status=#{bean.status},
+			</if>
+			<if test="bean.submitTime!=null">
+				submit_time=#{bean.submitTime},
+			</if>
+			<if test="bean.durationSeconds!=null">
+				duration_seconds=#{bean.durationSeconds},
+			</if>
+			<if test="bean.submitIp!=null">
+				submit_ip=#{bean.submitIp},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where student_id =#{studentId}  and course_resource_id =#{courseResourceId} 
+	</update>
+
+</mapper>

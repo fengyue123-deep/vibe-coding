@@ -49,7 +49,16 @@ const router = createRouter({
     {
       path: '/',
       component: Layout,
-      children: childRoutes
+      children: [
+        ...childRoutes,
+        // 考试批阅页（非菜单项，依附考试管理权限）
+        {
+          path: '/teach-business/exam/grade/:examId',
+          name: 'ExamGrade',
+          component: () => import('@/views/teach/exam/grade/index.vue'),
+          meta: { title: '考试批阅', menuCode: 'teachExam', requiresAuth: true }
+        }
+      ]
     },
     {
       path: '/:pathMatch(.*)*',

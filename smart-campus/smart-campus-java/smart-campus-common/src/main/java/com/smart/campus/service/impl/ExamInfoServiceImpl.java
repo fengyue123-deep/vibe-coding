@@ -95,5 +95,15 @@ public class ExamInfoServiceImpl implements ExamInfoService {
 		return this.examInfoMapper.deleteByExamId(examId);
 	}
 
+	/**
+	 * 按考试ID集合批量查询
+	*/
+	public List<ExamInfo> findListByExamIds(List<String> examIds){
+		if (examIds == null || examIds.isEmpty()){
+			return new java.util.ArrayList<>();
+		}
+		return this.examInfoMapper.selectByExamIds(examIds);
+	}
+
 
 }

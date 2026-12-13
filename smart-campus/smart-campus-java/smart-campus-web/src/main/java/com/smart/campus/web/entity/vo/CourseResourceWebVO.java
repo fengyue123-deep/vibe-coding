@@ -1,8 +1,11 @@
 package com.smart.campus.web.entity.vo;
 
+import java.math.BigDecimal;
+
 /**
  * 学生端课时资源视图对象
- * 资源关联记录 + resource_info 快照（名称、时长、扩展名、文件大小）。
+ * 资源关联记录 + resource_info 快照（名称、时长、扩展名、文件大小）；
+ * 课后习题额外携带试卷快照（题数、总分）。
  */
 public class CourseResourceWebVO {
 
@@ -45,6 +48,26 @@ public class CourseResourceWebVO {
      * 文件大小（字节，快照）
      */
     private Long fileSize;
+
+    /**
+     * 课后习题题目数（快照，仅资源类型=3）
+     */
+    private Integer questionCount;
+
+    /**
+     * 课后习题总分（快照，仅资源类型=3）
+     */
+    private BigDecimal totalScore;
+
+    /**
+     * 课后习题当前学生提交状态：1待批阅 2批阅完成（null 未作答，仅资源类型=3）
+     */
+    private Integer homeworkStatus;
+
+    /**
+     * 课后习题最终得分（批阅完成时有值，仅资源类型=3）
+     */
+    private BigDecimal homeworkScore;
 
     public String getId() {
         return id;
@@ -108,5 +131,37 @@ public class CourseResourceWebVO {
 
     public void setFileSize(Long fileSize) {
         this.fileSize = fileSize;
+    }
+
+    public Integer getQuestionCount() {
+        return questionCount;
+    }
+
+    public void setQuestionCount(Integer questionCount) {
+        this.questionCount = questionCount;
+    }
+
+    public BigDecimal getTotalScore() {
+        return totalScore;
+    }
+
+    public void setTotalScore(BigDecimal totalScore) {
+        this.totalScore = totalScore;
+    }
+
+    public Integer getHomeworkStatus() {
+        return homeworkStatus;
+    }
+
+    public void setHomeworkStatus(Integer homeworkStatus) {
+        this.homeworkStatus = homeworkStatus;
+    }
+
+    public BigDecimal getHomeworkScore() {
+        return homeworkScore;
+    }
+
+    public void setHomeworkScore(BigDecimal homeworkScore) {
+        this.homeworkScore = homeworkScore;
     }
 }

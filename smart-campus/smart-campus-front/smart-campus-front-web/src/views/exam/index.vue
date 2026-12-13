@@ -1,88 +1,20 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
+import { loadExamInfoList } from '@/api/exam'
+
+const router = useRouter()
+
 const activeTab = ref('pending')
+const loading = ref(false)
+const exams = ref([])
 
 const tabs = [
   { name: 'pending', label: '待参加' },
   { name: 'ongoing', label: '进行中' },
   { name: 'finished', label: '已结束' }
-]
-
-const exams = [
-  {
-    id: 1,
-    name: '数据结构与算法 · 期中考试',
-    course: '数据结构与算法',
-    teacher: '李老师',
-    status: 'pending',
-    date: '12-05',
-    weekday: '周五',
-    timeRange: '14:00 - 15:30',
-    duration: 90,
-    score: 100,
-    questionCount: 40,
-    remark: '闭卷考试，请提前 10 分钟进入考场'
-  },
-  {
-    id: 2,
-    name: '计算机网络 · 第三章单元测验',
-    course: '计算机网络',
-    teacher: '王老师',
-    status: 'pending',
-    date: '12-08',
-    weekday: '周一',
-    timeRange: '10:00 - 10:45',
-    duration: 45,
-    score: 100,
-    questionCount: 20,
-    remark: '开卷测验，可查阅课程资料'
-  },
-  {
-    id: 3,
-    name: '数据库系统原理 · 在线测验',
-    course: '数据库系统原理',
-    teacher: '赵老师',
-    status: 'ongoing',
-    date: '今天',
-    weekday: '星期六',
-    timeRange: '20:00 - 21:00',
-    duration: 60,
-    score: 50,
-    questionCount: 25,
-    remark: '剩余 18 分钟，请及时提交试卷'
-  },
-  {
-    id: 4,
-    name: '操作系统 · 期末考试',
-    course: '操作系统',
-    teacher: '陈老师',
-    status: 'finished',
-    date: '07-05',
-    weekday: '周日',
-    timeRange: '09:00 - 11:00',
-    duration: 120,
-    score: 100,
-    resultScore: 92,
-    questionCount: 50,
-    remark: '成绩已发布'
-  },
-  {
-    id: 5,
-    name: '软件工程 · 随堂测试',
-    course: '软件工程',
-    teacher: '周老师',
-    status: 'finished',
-    date: '06-20',
-    weekday: '周六',
-    timeRange: '15:00 - 15:30',
-    duration: 30,
-    score: 100,
-    resultScore: 88,
-    questionCount: 15,
-    remark: '成绩已发布'
-  }
 ]
 
 const statusMeta = {
@@ -91,25 +23,94 @@ const statusMeta = {
   finished: { text: '已结束', type: 'info' }
 }
 
-const filteredExams = computed(() => exams.filter((exam) => exam.status === activeTab.value))
+const weekMap = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+
+// 解析后端 "yyyy-MM-dd HH:mm:ss" 字符串为分段字段，避免时区转换偏差
+function parseDateTime(value) {
+  if (!value) {
+    return null
+  }
+  const [datePart, timePart = ''] = value.split(' ')
+  const [year, month, day] = datePart.split('-').map(Number)
+  if ([year, month, day].some((item) => Number.isNaN(item))) {
+    return null
+  }
+  const [hour, minute] = timePart.split(':').map(Number)
+  return { year, month, day, hour: hour || 0, minute: minute || 0 }
+}
+
+function pad(value) {
+  return String(value).padStart(2, '0')
+}
+
+// 由真实开考 / 截止时间派生卡片展示字段（日期、星期、时间段）
+function toExamCard(exam) {
+  const start = parseDateTime(exam.startTime)
+  const end = parseDateTime(exam.endTime)
+  const date = start ? `${pad(start.month)}-${pad(start.day)}` : ''
+  const weekday = start ? weekMap[new Date(start.year, start.month - 1, start.day).getDay()] : ''
+  const timeRange = start && end
+    ? `${pad(start.hour)}:${pad(start.minute)} - ${pad(end.hour)}:${pad(end.minute)}`
+    : ''
+  return { ...exam, date, weekday, timeRange }
+}
+
+function courseLine(exam) {
+  return [exam.courseName, exam.teacherName].filter(Boolean).join(' · ')
+}
+
+const allExams = computed(() => exams.value.map(toExamCard))
+
+const filteredExams = computed(() =>
+  allExams.value.filter((exam) => exam.status === activeTab.value)
+)
 
 const summary = computed(() => [
-  { label: '待参加考试', value: exams.filter((item) => item.status === 'pending').length, icon: 'icon-menu-exam', theme: 'orange' },
-  { label: '进行中', value: exams.filter((item) => item.status === 'ongoing').length, icon: 'icon-progress', theme: 'red' },
-  { label: '已完成', value: exams.filter((item) => item.status === 'finished').length, icon: 'icon-completed', theme: 'green' }
+  {
+    label: '待参加考试',
+    value: allExams.value.filter((item) => item.status === 'pending').length,
+    icon: 'icon-menu-exam',
+    theme: 'orange'
+  },
+  {
+    label: '进行中',
+    value: allExams.value.filter((item) => item.status === 'ongoing').length,
+    icon: 'icon-progress',
+    theme: 'red'
+  },
+  {
+    label: '已完成',
+    value: allExams.value.filter((item) => item.status === 'finished').length,
+    icon: 'icon-completed',
+    theme: 'green'
+  }
 ])
+
+async function loadData() {
+  loading.value = true
+  try {
+    const data = await loadExamInfoList()
+    exams.value = Array.isArray(data) ? data : []
+  } catch (e) {
+    exams.value = []
+  } finally {
+    loading.value = false
+  }
+}
 
 function handleExam(exam) {
   if (exam.status === 'pending') {
-    ElMessage.info(`考试尚未开始：${exam.name}（示例）`)
+    ElMessage.info(`考试尚未开始：${exam.examName}`)
     return
   }
   if (exam.status === 'ongoing') {
-    ElMessage.success(`进入考试：${exam.name}（示例）`)
+    router.push(`/exams/${exam.examId}`)
     return
   }
-  ElMessage.info(`查看成绩：${exam.name}（示例）`)
+  router.push(`/exams/${exam.examId}/result`)
 }
+
+onMounted(loadData)
 </script>
 
 <template>
@@ -145,45 +146,41 @@ function handleExam(exam) {
       </button>
     </section>
 
-    <section v-if="filteredExams.length" class="exam-list">
-      <article v-for="exam in filteredExams" :key="exam.id" class="exam-card">
+    <section v-loading="loading" class="exam-list">
+      <article v-for="exam in filteredExams" :key="exam.examId" class="exam-card">
         <div class="exam-date" :class="`date-${exam.status}`">
           <span class="date-day">{{ exam.date }}</span>
           <span class="date-week">{{ exam.weekday }}</span>
         </div>
         <div class="exam-main">
           <div class="exam-head">
-            <h3>{{ exam.name }}</h3>
+            <h3>{{ exam.examName }}</h3>
             <el-tag :type="statusMeta[exam.status].type" effect="light" round>
               {{ statusMeta[exam.status].text }}
             </el-tag>
           </div>
-          <p class="exam-course">{{ exam.course }} · {{ exam.teacher }}</p>
+          <p class="exam-course">{{ courseLine(exam) }}</p>
           <div class="exam-meta">
             <span><i class="iconfont icon-time"></i>{{ exam.timeRange }}</span>
-            <span><i class="iconfont icon-progress"></i>{{ exam.duration }} 分钟</span>
-            <span><i class="iconfont icon-homework"></i>{{ exam.questionCount }} 题</span>
-            <span><i class="iconfont icon-medal"></i>满分 {{ exam.score }} 分</span>
+            <span><i class="iconfont icon-progress"></i>{{ exam.duration ? `${exam.duration} 分钟` : '不限时' }}</span>
+            <span><i class="iconfont icon-homework"></i>{{ exam.questionCount ?? 0 }} 题</span>
+            <span><i class="iconfont icon-medal"></i>满分 {{ exam.totalScore ?? '-' }} 分</span>
           </div>
-          <p class="exam-remark">{{ exam.remark }}</p>
+          <p v-if="exam.description" class="exam-remark">{{ exam.description }}</p>
         </div>
         <div class="exam-action">
-          <div v-if="exam.status === 'finished'" class="exam-result">
-            <span class="result-label">成绩</span>
-            <span class="result-score">{{ exam.resultScore }}<em>分</em></span>
-          </div>
           <el-button
             :type="exam.status === 'ongoing' ? 'danger' : 'primary'"
             round
             @click="handleExam(exam)"
           >
-            {{ exam.status === 'pending' ? '查看详情' : exam.status === 'ongoing' ? '继续考试' : '查看成绩' }}
+            {{ exam.status === 'pending' ? '查看详情' : exam.status === 'ongoing' ? '继续考试' : '查看详情' }}
           </el-button>
         </div>
       </article>
     </section>
 
-    <el-empty v-else description="暂无考试安排" />
+    <el-empty v-if="!loading && !filteredExams.length" description="暂无考试安排" />
   </div>
 </template>
 
@@ -319,6 +316,7 @@ function handleExam(exam) {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-height: 80px;
 }
 
 .exam-card {
@@ -420,31 +418,6 @@ function handleExam(exam) {
   align-items: flex-end;
   gap: 10px;
   flex-shrink: 0;
-}
-
-.exam-result {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-
-.result-label {
-  font-size: 12px;
-  color: #8a94a6;
-}
-
-.result-score {
-  font-size: 24px;
-  font-weight: 700;
-  color: #12b886;
-}
-
-.result-score em {
-  margin-left: 2px;
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 400;
-  color: #8a94a6;
 }
 
 @media (max-width: 1100px) {

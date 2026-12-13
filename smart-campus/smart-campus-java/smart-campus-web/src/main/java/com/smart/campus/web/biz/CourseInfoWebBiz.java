@@ -5,6 +5,9 @@ import com.smart.campus.entity.po.CourseClass;
 import com.smart.campus.entity.po.CourseInfo;
 import com.smart.campus.entity.po.CourseLesson;
 import com.smart.campus.entity.po.CourseResource;
+import com.smart.campus.entity.po.PaperInfo;
+import com.smart.campus.entity.po.PaperSubmit;
+import com.smart.campus.entity.po.PaperSubmitResult;
 import com.smart.campus.entity.po.ResourceInfo;
 import com.smart.campus.entity.po.Student;
 import com.smart.campus.entity.po.StudentCourseProgress;
@@ -14,6 +17,7 @@ import com.smart.campus.entity.query.CourseChapterQuery;
 import com.smart.campus.entity.query.CourseClassQuery;
 import com.smart.campus.entity.query.CourseLessonQuery;
 import com.smart.campus.entity.query.CourseResourceQuery;
+import com.smart.campus.entity.query.PaperSubmitQuery;
 import com.smart.campus.entity.query.StudentCourseProgressQuery;
 import com.smart.campus.entity.query.StudentLessonProgressQuery;
 import com.smart.campus.enums.ResponseCodeEnum;
@@ -23,6 +27,9 @@ import com.smart.campus.service.CourseClassService;
 import com.smart.campus.service.CourseInfoService;
 import com.smart.campus.service.CourseLessonService;
 import com.smart.campus.service.CourseResourceService;
+import com.smart.campus.service.PaperInfoService;
+import com.smart.campus.service.PaperSubmitResultService;
+import com.smart.campus.service.PaperSubmitService;
 import com.smart.campus.service.ResourceInfoService;
 import com.smart.campus.service.StudentCourseProgressService;
 import com.smart.campus.service.StudentLessonProgressService;
@@ -104,6 +111,17 @@ public class CourseInfoWebBiz {
     private static final int PRIMARY_FLAG = 1;
 
     /**
+     * 提交类型：课后习题
+     */
+    private static final int SUBMIT_TYPE_HOMEWORK = 2;
+
+    /**
+     * 提交状态：已提交待批阅 / 批阅完成
+     */
+    private static final int SUBMIT_STATUS_PENDING = 1;
+    private static final int SUBMIT_STATUS_FINISHED = 2;
+
+    /**
      * 节点类型：文件
      */
     private static final int NODE_FILE = 2;
@@ -157,6 +175,15 @@ public class CourseInfoWebBiz {
 
     @Resource
     private ResourceInfoService resourceInfoService;
+
+    @Resource
+    private PaperInfoService paperInfoService;
+
+    @Resource
+    private PaperSubmitService paperSubmitService;
+
+    @Resource
+    private PaperSubmitResultService paperSubmitResultService;
 
     @Resource
     private SysUserService sysUserService;
@@ -270,6 +297,10 @@ public class CourseInfoWebBiz {
                 .collect(Collectors.toList());
 
         Map<String, ResourceInfo> resourceInfoMap = loadResourceInfoMap(resources);
+        Map<String, PaperInfo> paperMap = loadPaperMap(resources);
+        // 当前学生课后习题提交状态：用于学习页区分 未作答 / 待批阅 / 已完成
+        Map<String, PaperSubmit> homeworkSubmitMap = loadHomeworkSubmitMap(userId);
+        Map<String, PaperSubmitResult> homeworkResultMap = loadHomeworkResultMap(homeworkSubmitMap);
         Map<String, List<CourseResource>> resourceGroup = resources.stream()
                 .filter(item -> StringUtils.hasText(item.getLessonId()))
                 .collect(Collectors.groupingBy(CourseResource::getLessonId));
@@ -285,7 +316,11 @@ public class CourseInfoWebBiz {
 
             List<CourseResourceWebVO> resourceVOList = new ArrayList<>();
             for (CourseResource resource : resourceGroup.getOrDefault(lesson.getLessonId(), new ArrayList<>())) {
-                resourceVOList.add(convertResource(resource, resourceInfoMap.get(resource.getResourceId())));
+                CourseResourceWebVO resourceVO = convertResource(resource,
+                        resourceInfoMap.get(resource.getResourceId()),
+                        paperMap.get(resource.getResourceId()));
+                applyHomeworkStatus(resourceVO, homeworkSubmitMap.get(resource.getId()), homeworkResultMap);
+                resourceVOList.add(resourceVO);
             }
             lessonVO.setResources(resourceVOList);
 
@@ -634,7 +669,80 @@ public class CourseInfoWebBiz {
         return map;
     }
 
-    private CourseResourceWebVO convertResource(CourseResource resource, ResourceInfo info) {
+    /**
+     * 批量加载课后习题试卷快照（仅 resourceType=3，resource_id 即 paper_id）
+     */
+    private Map<String, PaperInfo> loadPaperMap(List<CourseResource> resources) {
+        List<String> paperIds = resources.stream()
+                .filter(item -> item.getResourceType() != null
+                        && item.getResourceType() == RESOURCE_TYPE_QUESTION)
+                .map(CourseResource::getResourceId)
+                .filter(StringUtils::hasText)
+                .distinct()
+                .collect(Collectors.toList());
+        Map<String, PaperInfo> map = new HashMap<>();
+        if (paperIds.isEmpty()) {
+            return map;
+        }
+        for (PaperInfo paper : paperInfoService.findListByPaperIds(paperIds)) {
+            map.put(paper.getPaperId(), paper);
+        }
+        return map;
+    }
+
+    /**
+     * 当前学生课后习题提交记录：course_resource_id → submit（仅已提交待批阅 / 批阅完成）
+     */
+    private Map<String, PaperSubmit> loadHomeworkSubmitMap(Long studentId) {
+        PaperSubmitQuery query = new PaperSubmitQuery();
+        query.setStudentId(studentId);
+        query.setSubmitType(SUBMIT_TYPE_HOMEWORK);
+        Map<String, PaperSubmit> map = new HashMap<>();
+        for (PaperSubmit submit : paperSubmitService.findListByParam(query)) {
+            if (StringUtils.hasText(submit.getCourseResourceId())
+                    && submit.getStatus() != null && submit.getStatus() >= SUBMIT_STATUS_PENDING) {
+                map.put(submit.getCourseResourceId(), submit);
+            }
+        }
+        return map;
+    }
+
+    /**
+     * 批阅完成的课后习题成绩：submit_id → result（批量查询）
+     */
+    private Map<String, PaperSubmitResult> loadHomeworkResultMap(Map<String, PaperSubmit> submitMap) {
+        List<String> submitIds = submitMap.values().stream()
+                .filter(item -> item.getStatus() != null && item.getStatus() == SUBMIT_STATUS_FINISHED)
+                .map(PaperSubmit::getSubmitId)
+                .filter(StringUtils::hasText)
+                .distinct()
+                .collect(Collectors.toList());
+        Map<String, PaperSubmitResult> map = new HashMap<>();
+        if (submitIds.isEmpty()) {
+            return map;
+        }
+        for (PaperSubmitResult result : paperSubmitResultService.findListBySubmitIds(submitIds)) {
+            map.put(result.getSubmitId(), result);
+        }
+        return map;
+    }
+
+    /**
+     * 回填课后习题作答状态与得分（非课后习题资源忽略）
+     */
+    private void applyHomeworkStatus(CourseResourceWebVO vo, PaperSubmit submit,
+                                     Map<String, PaperSubmitResult> resultMap) {
+        if (vo.getResourceType() == null || vo.getResourceType() != RESOURCE_TYPE_QUESTION || submit == null) {
+            return;
+        }
+        vo.setHomeworkStatus(submit.getStatus());
+        if (submit.getStatus() != null && submit.getStatus() == SUBMIT_STATUS_FINISHED) {
+            PaperSubmitResult result = resultMap.get(submit.getSubmitId());
+            vo.setHomeworkScore(result == null ? null : result.getScore());
+        }
+    }
+
+    private CourseResourceWebVO convertResource(CourseResource resource, ResourceInfo info, PaperInfo paper) {
         CourseResourceWebVO vo = new CourseResourceWebVO();
         vo.setId(resource.getId());
         vo.setResourceType(resource.getResourceType());
@@ -645,6 +753,11 @@ public class CourseInfoWebBiz {
             vo.setDuration(info.getDuration());
             vo.setFileExt(info.getFileExt());
             vo.setFileSize(info.getFileSize());
+        } else if (paper != null) {
+            // 课后习题走 paper_info，名称 / 题数 / 总分取自试卷快照
+            vo.setResourceName(paper.getPaperName());
+            vo.setQuestionCount(paper.getQuestionCount());
+            vo.setTotalScore(paper.getTotalScore());
         } else {
             vo.setResourceName(defaultResourceName(resource.getResourceType()));
         }

@@ -39,10 +39,34 @@ const router = createRouter({
           meta: { title: '课程学习' }
         },
         {
+          path: 'courses/:courseId/homework/:courseResourceId',
+          name: 'HomeworkTake',
+          component: () => import('@/views/course/homework/take.vue'),
+          meta: { title: '课后习题' }
+        },
+        {
+          path: 'courses/:courseId/homework/:courseResourceId/result',
+          name: 'HomeworkResult',
+          component: () => import('@/views/course/homework/result.vue'),
+          meta: { title: '习题结果' }
+        },
+        {
           path: 'exams',
           name: 'ExamList',
           component: () => import('@/views/exam/index.vue'),
           meta: { title: '在线考试' }
+        },
+        {
+          path: 'exams/:examId',
+          name: 'ExamTake',
+          component: () => import('@/views/exam/take.vue'),
+          meta: { title: '在线考试' }
+        },
+        {
+          path: 'exams/:examId/result',
+          name: 'ExamResult',
+          component: () => import('@/views/exam/result.vue'),
+          meta: { title: '考试成绩' }
         },
         {
           path: 'plan',
