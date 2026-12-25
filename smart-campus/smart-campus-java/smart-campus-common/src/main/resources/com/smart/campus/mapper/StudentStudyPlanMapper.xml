@@ -1,0 +1,446 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.StudentStudyPlanMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.StudentStudyPlan">
+		<!-- 计划ID -->
+		<id column="plan_id" property="planId" />
+		<!-- 学生ID（student.user_id） -->
+		<result column="student_id" property="studentId" />
+		<!-- 课程ID（course_info.course_id） -->
+		<result column="course_id" property="courseId" />
+		<!-- 章节ID（course_chapter.chapter_id）；NULL 表示课程级计划 -->
+		<result column="chapter_id" property="chapterId" />
+		<!-- 计划学习日期 -->
+		<result column="plan_date" property="planDate" />
+		<!-- 计划开始时间 -->
+		<result column="start_time" property="startTime" />
+		<!-- 计划结束时间 -->
+		<result column="end_time" property="endTime" />
+		<!-- 优先级：1高 2普通 3低 -->
+		<result column="priority" property="priority" />
+		<!-- 计划备注 -->
+		<result column="remark" property="remark" />
+		<!-- 完成状态：1已完成 0未完成 -->
+		<result column="completed" property="completed" />
+		<!-- 完成时间 -->
+		<result column="finish_time" property="finishTime" />
+		<!-- 创建时间 -->
+		<result column="create_time" property="createTime" />
+		<!-- 更新时间 -->
+		<result column="update_time" property="updateTime" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		plan_id,student_id,course_id,chapter_id,plan_date,start_time,end_time,priority,remark,completed,finish_time,create_time,update_time
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.planId!=null">
+			and plan_id= #{query.planId}
+		</if>
+		<if test="query.studentId!=null">
+			and student_id= #{query.studentId}
+		</if>
+		<if test="query.courseId!=null and query.courseId!=''">
+			and course_id= #{query.courseId}
+		</if>
+		<if test="query.chapterId!=null and query.chapterId!=''">
+			and chapter_id= #{query.chapterId}
+		</if>
+		<if test="query.planDate!=null">
+			and plan_date= #{query.planDate}
+		</if>
+		<if test="query.startTime!=null">
+			and start_time= #{query.startTime}
+		</if>
+		<if test="query.endTime!=null">
+			and end_time= #{query.endTime}
+		</if>
+		<if test="query.priority!=null">
+			and priority= #{query.priority}
+		</if>
+		<if test="query.remark!=null and query.remark!=''">
+			and remark= #{query.remark}
+		</if>
+		<if test="query.completed!=null">
+			and completed= #{query.completed}
+		</if>
+		<if test="query.finishTime!=null">
+			and finish_time= #{query.finishTime}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+		<if test="query.updateTime!=null">
+			and update_time= #{query.updateTime}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.courseIdFuzzy != null and query.courseIdFuzzy != ''">
+			and course_id like concat('%',#{query.courseIdFuzzy},'%')
+		</if>
+		<if test="query.chapterIdFuzzy != null and query.chapterIdFuzzy != ''">
+			and chapter_id like concat('%',#{query.chapterIdFuzzy},'%')
+		</if>
+		<if test="query.planDateStart != null and query.planDateStart != ''">
+			<![CDATA[ and plan_date >= str_to_date(#{query.planDateStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.planDateEnd != null and query.planDateEnd != ''">
+			<![CDATA[ and plan_date < date_sub(str_to_date(#{query.planDateEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.startTimeStart != null and query.startTimeStart != ''">
+			<![CDATA[ and start_time >= str_to_date(#{query.startTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.startTimeEnd != null and query.startTimeEnd != ''">
+			<![CDATA[ and start_time < date_sub(str_to_date(#{query.startTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.endTimeStart != null and query.endTimeStart != ''">
+			<![CDATA[ and end_time >= str_to_date(#{query.endTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.endTimeEnd != null and query.endTimeEnd != ''">
+			<![CDATA[ and end_time < date_sub(str_to_date(#{query.endTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.remarkFuzzy != null and query.remarkFuzzy != ''">
+			and remark like concat('%',#{query.remarkFuzzy},'%')
+		</if>
+		<if test="query.finishTimeStart != null and query.finishTimeStart != ''">
+			<![CDATA[ and finish_time >= str_to_date(#{query.finishTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.finishTimeEnd != null and query.finishTimeEnd != ''">
+			<![CDATA[ and finish_time < date_sub(str_to_date(#{query.finishTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.updateTimeStart != null and query.updateTimeStart != ''">
+			<![CDATA[ and update_time >= str_to_date(#{query.updateTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.updateTimeEnd != null and query.updateTimeEnd != ''">
+			<![CDATA[ and update_time < date_sub(str_to_date(#{query.updateTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from student_study_plan<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from student_study_plan<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.StudentStudyPlan">
+		<selectKey keyProperty="bean.planId" resultType="Long" order="AFTER">
+			SELECT LAST_INSERT_ID()
+		</selectKey>
+			INSERT INTO student_study_plan 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.planId!=null">
+				plan_id,
+			</if>
+			<if test="bean.studentId!=null">
+				student_id,
+			</if>
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.chapterId!=null">
+				chapter_id,
+			</if>
+			<if test="bean.planDate!=null">
+				plan_date,
+			</if>
+			<if test="bean.startTime!=null">
+				start_time,
+			</if>
+			<if test="bean.endTime!=null">
+				end_time,
+			</if>
+			<if test="bean.priority!=null">
+				priority,
+			</if>
+			<if test="bean.remark!=null">
+				remark,
+			</if>
+			<if test="bean.completed!=null">
+				completed,
+			</if>
+			<if test="bean.finishTime!=null">
+				finish_time,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.planId!=null">
+				#{bean.planId},
+			</if>
+			<if test="bean.studentId!=null">
+				#{bean.studentId},
+			</if>
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.chapterId!=null">
+				#{bean.chapterId},
+			</if>
+			<if test="bean.planDate!=null">
+				#{bean.planDate},
+			</if>
+			<if test="bean.startTime!=null">
+				#{bean.startTime},
+			</if>
+			<if test="bean.endTime!=null">
+				#{bean.endTime},
+			</if>
+			<if test="bean.priority!=null">
+				#{bean.priority},
+			</if>
+			<if test="bean.remark!=null">
+				#{bean.remark},
+			</if>
+			<if test="bean.completed!=null">
+				#{bean.completed},
+			</if>
+			<if test="bean.finishTime!=null">
+				#{bean.finishTime},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.StudentStudyPlan">
+			INSERT INTO student_study_plan 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.planId!=null">
+				plan_id,
+			</if>
+			<if test="bean.studentId!=null">
+				student_id,
+			</if>
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.chapterId!=null">
+				chapter_id,
+			</if>
+			<if test="bean.planDate!=null">
+				plan_date,
+			</if>
+			<if test="bean.startTime!=null">
+				start_time,
+			</if>
+			<if test="bean.endTime!=null">
+				end_time,
+			</if>
+			<if test="bean.priority!=null">
+				priority,
+			</if>
+			<if test="bean.remark!=null">
+				remark,
+			</if>
+			<if test="bean.completed!=null">
+				completed,
+			</if>
+			<if test="bean.finishTime!=null">
+				finish_time,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.planId!=null">
+				#{bean.planId},
+			</if>
+			<if test="bean.studentId!=null">
+				#{bean.studentId},
+			</if>
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.chapterId!=null">
+				#{bean.chapterId},
+			</if>
+			<if test="bean.planDate!=null">
+				#{bean.planDate},
+			</if>
+			<if test="bean.startTime!=null">
+				#{bean.startTime},
+			</if>
+			<if test="bean.endTime!=null">
+				#{bean.endTime},
+			</if>
+			<if test="bean.priority!=null">
+				#{bean.priority},
+			</if>
+			<if test="bean.remark!=null">
+				#{bean.remark},
+			</if>
+			<if test="bean.completed!=null">
+				#{bean.completed},
+			</if>
+			<if test="bean.finishTime!=null">
+				#{bean.finishTime},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.studentId!=null">
+				 student_id = values(student_id),
+			</if>
+			<if test="bean.courseId!=null">
+				 course_id = values(course_id),
+			</if>
+			<if test="bean.chapterId!=null">
+				 chapter_id = values(chapter_id),
+			</if>
+			<if test="bean.planDate!=null">
+				 plan_date = values(plan_date),
+			</if>
+			<if test="bean.startTime!=null">
+				 start_time = values(start_time),
+			</if>
+			<if test="bean.endTime!=null">
+				 end_time = values(end_time),
+			</if>
+			<if test="bean.priority!=null">
+				 priority = values(priority),
+			</if>
+			<if test="bean.remark!=null">
+				 remark = values(remark),
+			</if>
+			<if test="bean.completed!=null">
+				 completed = values(completed),
+			</if>
+			<if test="bean.finishTime!=null">
+				 finish_time = values(finish_time),
+			</if>
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+			<if test="bean.updateTime!=null">
+				 update_time = values(update_time),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.StudentStudyPlan" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO student_study_plan (student_id,course_id,chapter_id,plan_date,start_time,end_time,priority,remark,completed,finish_time,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.studentId},#{item.courseId},#{item.chapterId},#{item.planDate},#{item.startTime},#{item.endTime},#{item.priority},#{item.remark},#{item.completed},#{item.finishTime},#{item.createTime},#{item.updateTime})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.StudentStudyPlan" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO student_study_plan (student_id,course_id,chapter_id,plan_date,start_time,end_time,priority,remark,completed,finish_time,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.studentId},#{item.courseId},#{item.chapterId},#{item.planDate},#{item.startTime},#{item.endTime},#{item.priority},#{item.remark},#{item.completed},#{item.finishTime},#{item.createTime},#{item.updateTime})
+		</foreach>
+			on DUPLICATE key update
+			student_id =values(student_id),course_id =values(course_id),chapter_id =values(chapter_id),plan_date =values(plan_date),start_time =values(start_time),end_time =values(end_time),priority =values(priority),remark =values(remark),completed =values(completed),finish_time =values(finish_time),create_time =values(create_time),update_time =values(update_time)
+	</insert>
+
+			<!--通过PlanId查询-->
+	<select id="selectByPlanId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from student_study_plan where plan_id =#{planId} 
+	</select>
+
+			<!--通过PlanId删除-->
+	<delete id="deleteByPlanId">
+		delete from student_study_plan where plan_id =#{planId} 
+	</delete>
+
+			<!--通过PlanId修改-->
+	<update id="updateByPlanId" parameterType="com.smart.campus.entity.po.StudentStudyPlan">
+		update student_study_plan
+		<set>
+			<if test="bean.planId!=null">
+				plan_id=#{bean.planId},
+			</if>
+			<if test="bean.studentId!=null">
+				student_id=#{bean.studentId},
+			</if>
+			<if test="bean.courseId!=null">
+				course_id=#{bean.courseId},
+			</if>
+			<if test="bean.chapterId!=null">
+				chapter_id=#{bean.chapterId},
+			</if>
+			<if test="bean.planDate!=null">
+				plan_date=#{bean.planDate},
+			</if>
+			<if test="bean.startTime!=null">
+				start_time=#{bean.startTime},
+			</if>
+			<if test="bean.endTime!=null">
+				end_time=#{bean.endTime},
+			</if>
+			<if test="bean.priority!=null">
+				priority=#{bean.priority},
+			</if>
+			<if test="bean.remark!=null">
+				remark=#{bean.remark},
+			</if>
+			<if test="bean.completed!=null">
+				completed=#{bean.completed},
+			</if>
+			<if test="bean.finishTime!=null">
+				finish_time=#{bean.finishTime},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where plan_id =#{planId}
+	</update>
+
+			<!--更新计划完成状态与完成时间-->
+	<update id="updateCompletedByPlanId">
+		update student_study_plan
+		set completed = #{completed},
+			finish_time = #{finishTime},
+			update_time = now()
+		where plan_id = #{planId}
+	</update>
+
+</mapper>

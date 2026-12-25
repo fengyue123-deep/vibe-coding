@@ -16,7 +16,9 @@ public class AdminWebMvcConfig implements WebMvcConfigurer {
 
     private static final String[] AUTH_WHITELIST = {
             "/adminAuth/login", "/adminAuth/captcha", "/error",
-            "/resourceInfo/stream", "/resourceInfo/play/**"
+            "/resourceInfo/stream", "/resourceInfo/play/**",
+            // 头像图片由 <img> 直接加载，无法携带 adminToken，按不可枚举的文件名校验
+            "/adminProfile/avatar/**"
     };
 
     @Resource

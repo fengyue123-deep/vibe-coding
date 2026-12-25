@@ -98,6 +98,16 @@ public class CourseChapterServiceImpl implements CourseChapterService {
 	}
 
 	/**
+	 * 按课程ID集合批量查询章节
+	 */
+	public List<CourseChapter> findListByCourseIds(List<String> courseIds){
+		if (courseIds == null || courseIds.isEmpty()){
+			return new ArrayList<>();
+		}
+		return this.courseChapterMapper.selectByCourseIds(courseIds);
+	}
+
+	/**
 	 * 按课程ID集合统计章节数量
 	 */
 	public List<Map<String, Object>> findCountGroupByCourseIds(List<String> courseIds){

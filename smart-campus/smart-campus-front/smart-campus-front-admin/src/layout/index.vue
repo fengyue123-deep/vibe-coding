@@ -5,10 +5,22 @@ import { ElMessage } from 'element-plus'
 
 import { adminLogout } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
+import AdminProfileDialog from './components/AdminProfileDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+
+// 个人中心以弹窗形式展示
+const profileVisible = ref(false)
+// 头像加载失败时回退为文字头像
+const avatarError = ref(false)
+watch(
+  () => userStore.avatarUrl,
+  () => {
+    avatarError.value = false
+  }
+)
 
 // 导航菜单由后端按当前登录角色下发，不再使用静态配置
 const menus = computed(() => userStore.menus || [])
@@ -57,7 +69,7 @@ function handleChildClick(child) {
 
 async function handleUserCommand(command) {
   if (command === 'profile') {
-    ElMessage.info('个人中心功能建设中')
+    profileVisible.value = true
     return
   }
   if (command === 'logout') {
@@ -100,7 +112,14 @@ async function handleUserCommand(command) {
       <div class="header-user">
         <el-dropdown trigger="click" @command="handleUserCommand">
           <span class="user-info">
-            <el-avatar :size="32" class="user-avatar">{{ userStore.avatarText }}</el-avatar>
+            <el-avatar
+              :size="32"
+              :src="avatarError ? undefined : userStore.avatarUrl || undefined"
+              class="user-avatar"
+              @error="avatarError = true"
+            >
+              {{ userStore.avatarText }}
+            </el-avatar>
             <span class="user-name">{{ userStore.userInfo.realName || userStore.userInfo.username || '管理员' }}</span>
             <el-icon class="user-caret"><ArrowDown /></el-icon>
           </span>
@@ -146,6 +165,8 @@ async function handleUserCommand(command) {
         <router-view v-else />
       </section>
     </main>
+
+    <AdminProfileDialog v-model="profileVisible" />
   </div>
 </template>
 

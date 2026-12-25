@@ -2,6 +2,7 @@ package com.smart.campus.admin.controller;
 
 import com.smart.campus.admin.annotation.RequiresPermission;
 import com.smart.campus.admin.biz.PaperSubmitAdminBiz;
+import com.smart.campus.admin.entity.dto.SubmitBatchGradeDTO;
 import com.smart.campus.admin.entity.dto.SubmitGradeDTO;
 import com.smart.campus.admin.entity.dto.SubmitIdDTO;
 import com.smart.campus.admin.entity.vo.PaperSubmitAdminVO;
@@ -56,5 +57,13 @@ public class PaperSubmitController extends ABaseController {
     public ResponseVo<Void> gradeAnswer(@RequestBody @Valid SubmitGradeDTO bean) throws BusinessException {
         paperSubmitAdminBiz.gradeAnswer(bean);
         return getSuccessResponseVo(null);
+    }
+
+    /**
+     * 一键批阅：一次性提交同一份考试答卷的多道简答题批阅结果
+     */
+    @PostMapping("gradeBatch")
+    public ResponseVo<Integer> gradeBatch(@RequestBody @Valid SubmitBatchGradeDTO bean) throws BusinessException {
+        return getSuccessResponseVo(paperSubmitAdminBiz.gradeBatch(bean.getSubmitId(), bean.getAnswers()));
     }
 }

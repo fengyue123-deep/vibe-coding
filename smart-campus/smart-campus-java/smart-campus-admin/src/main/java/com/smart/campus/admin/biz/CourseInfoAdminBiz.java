@@ -10,10 +10,13 @@ import com.smart.campus.entity.po.CourseClass;
 import com.smart.campus.entity.po.CourseInfo;
 import com.smart.campus.entity.po.CourseLesson;
 import com.smart.campus.entity.po.ResourceInfo;
+import com.smart.campus.entity.po.Student;
 import com.smart.campus.entity.po.SysUser;
 import com.smart.campus.entity.query.CourseClassQuery;
 import com.smart.campus.entity.query.CourseInfoQuery;
+import com.smart.campus.entity.query.StudentQuery;
 import com.smart.campus.entity.vo.PaginationResultVo;
+import com.smart.campus.enums.MessageTypeEnum;
 import com.smart.campus.enums.ResponseCodeEnum;
 import com.smart.campus.exception.BusinessException;
 import com.smart.campus.service.ClassInfoService;
@@ -22,7 +25,9 @@ import com.smart.campus.service.CourseClassService;
 import com.smart.campus.service.CourseInfoService;
 import com.smart.campus.service.CourseLessonService;
 import com.smart.campus.service.CourseResourceService;
+import com.smart.campus.service.MessageSendService;
 import com.smart.campus.service.ResourceInfoService;
+import com.smart.campus.service.StudentService;
 import com.smart.campus.service.SysUserService;
 import jakarta.annotation.Resource;
 import org.springframework.beans.BeanUtils;
@@ -98,6 +103,12 @@ public class CourseInfoAdminBiz {
 
     @Resource
     private SysUserService sysUserService;
+
+    @Resource
+    private StudentService studentService;
+
+    @Resource
+    private MessageSendService messageSendService;
 
     /**
      * 分页查询课程列表
@@ -196,6 +207,9 @@ public class CourseInfoAdminBiz {
         courseInfoService.add(bean);
 
         saveCourseClasses(bean.getCourseId(), dto.getClassIds(), now);
+        if (Integer.valueOf(1).equals(bean.getStatus())) {
+            sendCourseNoticeMessage(bean, dto.getClassIds(), "新课程上线");
+        }
     }
 
     /**
@@ -233,6 +247,9 @@ public class CourseInfoAdminBiz {
         bean.setStatus(status);
         bean.setUpdateTime(new Date());
         courseInfoService.updateByCourseId(bean, exist.getCourseId());
+        if (status == 1 && !Integer.valueOf(1).equals(exist.getStatus())) {
+            sendCourseNoticeMessage(exist, loadCourseClassIds(exist.getCourseId()), "课程已开放");
+        }
     }
 
     /**
@@ -333,6 +350,39 @@ public class CourseInfoAdminBiz {
         return courseClassService.findListByParam(query).stream()
                 .map(CourseClass::getClassId)
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * 向课程关联班级学生下发课程通知消息
+     */
+    private void sendCourseNoticeMessage(CourseInfo course, List<Long> classIds, String titlePrefix) {
+        if (course == null || classIds == null || classIds.isEmpty()) {
+            return;
+        }
+        List<Long> distinctClassIds = classIds.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (distinctClassIds.isEmpty()) {
+            return;
+        }
+        StudentQuery studentQuery = new StudentQuery();
+        studentQuery.setClassIds(distinctClassIds);
+        List<Long> receiverIds = studentService.findListByParam(studentQuery).stream()
+                .map(Student::getUserId)
+                .collect(Collectors.toList());
+        if (receiverIds.isEmpty()) {
+            return;
+        }
+        String title = titlePrefix + "：" + course.getCourseName();
+        StringBuilder content = new StringBuilder();
+        content.append("课程《").append(course.getCourseName()).append("》已开放学习");
+        if (StringUtils.hasText(course.getDescription())) {
+            content.append("，").append(course.getDescription());
+        }
+        content.append("，点击查看课程详情。");
+        messageSendService.sendMessage(MessageTypeEnum.COURSE_NOTICE.getType(), title, content.toString(),
+                course.getCourseId(), course.getCourseId(), course.getTeacherId(), receiverIds);
     }
 
     /**

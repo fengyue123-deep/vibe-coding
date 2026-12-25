@@ -16,11 +16,13 @@ import com.smart.campus.entity.query.ExamClassQuery;
 import com.smart.campus.entity.query.PaperQuestionQuery;
 import com.smart.campus.entity.query.PaperSubmitAnswerQuery;
 import com.smart.campus.entity.query.PaperSubmitQuery;
+import com.smart.campus.enums.MessageTypeEnum;
 import com.smart.campus.enums.ResponseCodeEnum;
 import com.smart.campus.exception.BusinessException;
 import com.smart.campus.service.CourseInfoService;
 import com.smart.campus.service.ExamClassService;
 import com.smart.campus.service.ExamInfoService;
+import com.smart.campus.service.MessageSendService;
 import com.smart.campus.service.PaperInfoService;
 import com.smart.campus.service.PaperQuestionService;
 import com.smart.campus.service.PaperSubmitAnswerService;
@@ -157,6 +159,9 @@ public class ExamInfoWebBiz {
     @Resource
     private SysUserService sysUserService;
 
+    @Resource
+    private MessageSendService messageSendService;
+
     /**
      * 学生在线考试列表：当前班级关联的启用考试
      */
@@ -194,6 +199,14 @@ public class ExamInfoWebBiz {
         Map<String, CourseInfo> courseMap = new HashMap<>();
         for (CourseInfo course : courseInfoService.findListByCourseIds(courseIds)) {
             courseMap.put(course.getCourseId(), course);
+        }
+
+        // 当前学生在本批次考试中的提交状态（待批阅 / 批阅完成）：一次批量查询
+        Map<String, PaperSubmit> submitMap = new HashMap<>();
+        for (PaperSubmit submit : paperSubmitService.findListByStudentIdAndExamIds(student.getUserId(), examIds)) {
+            if (StringUtils.hasText(submit.getExamId())) {
+                submitMap.put(submit.getExamId(), submit);
+            }
         }
 
         // 教师 / 创建人姓名：合并用户ID去重后一次查询
@@ -236,6 +249,11 @@ public class ExamInfoWebBiz {
             }
 
             vo.setStatus(resolveStatus(exam, now));
+
+            PaperSubmit submit = submitMap.get(exam.getExamId());
+            if (submit != null && submit.getStatus() != null && submit.getStatus() >= SUBMIT_STATUS_PENDING) {
+                vo.setSubmitStatus(submit.getStatus());
+            }
             voList.add(vo);
         }
         return voList;
@@ -425,7 +443,8 @@ public class ExamInfoWebBiz {
         result.setSubjectiveScore(subjectiveScore);
         result.setScore(score);
         result.setPassScore(passScore);
-        result.setIsPass(computeIsPass(score, passScore, submitStatus));
+        Integer isPass = computeIsPass(score, passScore, submitStatus);
+        result.setIsPass(isPass);
         result.setCorrectCount(correctCount);
         result.setWrongCount(wrongCount);
         result.setSubjectiveTotal(subjectiveTotal);
@@ -434,6 +453,33 @@ public class ExamInfoWebBiz {
         result.setCreateTime(now);
         result.setUpdateTime(now);
         paperSubmitResultService.add(result);
+
+        // 无主观题（全客观题）时提交即批阅完成，立刻向学生下发考试批阅消息；含主观题则等人工批阅后由管理端下发
+        if (submitStatus == SUBMIT_STATUS_FINISHED) {
+            sendExamGradeMessage(exam, paper, student, submitId, score, passScore, isPass);
+        }
+    }
+
+    /**
+     * 向学生下发考试批阅消息
+     */
+    private void sendExamGradeMessage(ExamInfo exam, PaperInfo paper, Student student, String submitId,
+            BigDecimal score, BigDecimal passScore, Integer isPass) {
+        if (exam == null || student == null || student.getUserId() == null) {
+            return;
+        }
+        String examName = StringUtils.hasText(exam.getExamName()) ? exam.getExamName()
+                : (paper == null ? "考试" : paper.getPaperName());
+        String title = "考试成绩已发布：" + examName;
+        String content = "你的考试《" + examName + "》已批阅完成，最终得分 " + formatScore(score)
+                + " 分（及格线 " + formatScore(passScore) + " 分），"
+                + (isPass != null && isPass == 1 ? "已通过" : "未通过") + "，点击查看成绩详情。";
+        messageSendService.sendMessage(MessageTypeEnum.EXAM_GRADE.getType(), title, content, submitId,
+                exam.getCourseId(), exam.getCreatorId(), List.of(student.getUserId()));
+    }
+
+    private String formatScore(BigDecimal value) {
+        return value == null ? "0" : value.stripTrailingZeros().toPlainString();
     }
 
     /**

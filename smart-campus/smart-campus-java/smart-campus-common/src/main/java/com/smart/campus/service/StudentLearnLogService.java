@@ -3,6 +3,7 @@ import com.smart.campus.entity.po.StudentLearnLog;
 import com.smart.campus.entity.query.StudentLearnLogQuery;
 import com.smart.campus.entity.vo.PaginationResultVo;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @Description: 学生学习记录日志表
@@ -59,6 +60,26 @@ public interface StudentLearnLogService {
 	 * 按课时ID集合删除学习记录
 	*/
 	Integer deleteByLessonIds(List<String> lessonIds);
+
+	/**
+	 * 按日期聚合学习时长（开始时间 >= startDate，返回列：learnDate、duration）
+	*/
+	List<Map<String, Object>> findDailyDuration(Long studentId, String startDate);
+
+	/**
+	 * 按学习类型聚合学习时长（返回列：learnType、duration）
+	*/
+	List<Map<String, Object>> findLearnTypeDuration(Long studentId);
+
+	/**
+	 * 查询有学习记录的日期集合（yyyy-MM-dd，倒序）
+	*/
+	List<String> findLearnDates(Long studentId);
+
+	/**
+	 * 按日期聚合全平台学习人次（开始时间 >= startDate，返回列：learnDate、total）
+	*/
+	List<Map<String, Object>> findDailyLearnCount(String startDate);
 
 
 }

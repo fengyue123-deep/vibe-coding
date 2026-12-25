@@ -1,6 +1,9 @@
 package com.smart.campus.mapper;
 
 import org.apache.ibatis.annotations.Param;
+
+import java.util.Date;
+import java.util.List;
 /**
  * @Description: 学生答题明细表（含自动/人工判分）mapper
  * @author: FengYue
@@ -36,5 +39,17 @@ public interface PaperSubmitAnswerMapper<T, P> extends BaseMapper<T, P>{
 	 * 根据SubmitIdAndQuestionId删除
 	*/
 	Integer deleteBySubmitIdAndQuestionId(@Param("submitId")String submitId, @Param("questionId")String questionId);
+
+	/**
+	 * 根据SubmitId删除
+	*/
+	Integer deleteBySubmitId(@Param("submitId")String submitId);
+
+	/**
+	 * 批量批阅：一次性更新多条答题明细的得分、对错、评语与批阅人 / 时间
+	*/
+	Integer updateGradeBatch(@Param("list")List<T> list,
+			@Param("graderId")Long graderId,
+			@Param("gradeTime")Date gradeTime);
 
 }

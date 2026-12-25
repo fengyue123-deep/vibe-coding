@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.campus.mapper.MessageInfoMapper">
+			<!--实体眏射-->
+	<resultMap id="base_result_map" type="com.smart.campus.entity.po.MessageInfo">
+		<!-- 消息ID（UUID） -->
+		<id column="message_id" property="messageId" />
+		<!-- 消息类型：1课程通知 2考试安排 3课后习题批阅 4考试批阅 5公告消息 -->
+		<result column="message_type" property="messageType" />
+		<!-- 消息标题 -->
+		<result column="title" property="title" />
+		<!-- 消息内容（业务消息为纯文本摘要，公告消息为富文本快照） -->
+		<result column="content" property="content" />
+		<!-- 关联业务ID，含义随 message_type：1=课程ID(course_info.course_id) 2=考试ID(exam_info.exam_id) 3/4=提交ID(paper_submit.submit_id) 5=公告ID(sys_notice.notice_id) -->
+		<result column="biz_id" property="bizId" />
+		<!-- 关联课程ID（course_info.course_id，用于消息详情跳转；公告消息/跨课程统考可为空） -->
+		<result column="course_id" property="courseId" />
+		<!-- 发送人ID（sys_user.user_id：课程通知/考试为授课教师，批阅消息为批阅教师，公告为发布人） -->
+		<result column="sender_id" property="senderId" />
+		<!-- 消息产生时间 -->
+		<result column="create_time" property="createTime" />
+		<!-- 更新时间 -->
+		<result column="update_time" property="updateTime" />
+	</resultMap>
+			<!--字段集-->
+	<sql id="base_column_list">
+		message_id,message_type,title,content,biz_id,course_id,sender_id,create_time,update_time
+	</sql>
+			<!--基本条件集-->
+	<sql id="base_query_condition">
+		<if test="query.messageId!=null and query.messageId!=''">
+			and message_id= #{query.messageId}
+		</if>
+		<if test="query.messageIds != null and query.messageIds.size() > 0">
+			and message_id in
+			<foreach collection="query.messageIds" item="messageId" open="(" separator="," close=")">
+				#{messageId}
+			</foreach>
+		</if>
+		<if test="query.messageType!=null">
+			and message_type= #{query.messageType}
+		</if>
+		<if test="query.title!=null and query.title!=''">
+			and title= #{query.title}
+		</if>
+		<if test="query.content!=null and query.content!=''">
+			and content= #{query.content}
+		</if>
+		<if test="query.bizId!=null and query.bizId!=''">
+			and biz_id= #{query.bizId}
+		</if>
+		<if test="query.courseId!=null and query.courseId!=''">
+			and course_id= #{query.courseId}
+		</if>
+		<if test="query.senderId!=null">
+			and sender_id= #{query.senderId}
+		</if>
+		<if test="query.createTime!=null">
+			and create_time= #{query.createTime}
+		</if>
+		<if test="query.updateTime!=null">
+			and update_time= #{query.updateTime}
+		</if>
+	</sql>
+
+			<!--扩展的查询条件-->
+	<sql id="base_query_condition_extent">
+		<if test="query.messageIdFuzzy != null and query.messageIdFuzzy != ''">
+			and message_id like concat('%',#{query.messageIdFuzzy},'%')
+		</if>
+		<if test="query.titleFuzzy != null and query.titleFuzzy != ''">
+			and title like concat('%',#{query.titleFuzzy},'%')
+		</if>
+		<if test="query.contentFuzzy != null and query.contentFuzzy != ''">
+			and content like concat('%',#{query.contentFuzzy},'%')
+		</if>
+		<if test="query.bizIdFuzzy != null and query.bizIdFuzzy != ''">
+			and biz_id like concat('%',#{query.bizIdFuzzy},'%')
+		</if>
+		<if test="query.courseIdFuzzy != null and query.courseIdFuzzy != ''">
+			and course_id like concat('%',#{query.courseIdFuzzy},'%')
+		</if>
+		<if test="query.createTimeStart != null and query.createTimeStart != ''">
+			<![CDATA[ and create_time >= str_to_date(#{query.createTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+			<![CDATA[ and create_time < date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+		<if test="query.updateTimeStart != null and query.updateTimeStart != ''">
+			<![CDATA[ and update_time >= str_to_date(#{query.updateTimeStart},'%Y-%m-%d') ]]>
+		</if>
+		<if test="query.updateTimeEnd != null and query.updateTimeEnd != ''">
+			<![CDATA[ and update_time < date_sub(str_to_date(#{query.updateTimeEnd},'%Y-%m-%d'),interval-1 day)]]>
+		</if>
+
+	</sql>
+			<!--查询条件集-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_query_condition"/>
+			<include refid="base_query_condition_extent"/>
+		</where>
+	</sql>
+			<!--查询列表-->
+	<select id="selectList" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from message_info<include refid="query_condition"/>
+		<if test="query.orderBy!=null">order by ${query.orderBy}</if>
+		<if test="query.simplePage!=null">limit #{query.simplePage.start},#{query.simplePage.end}</if>
+	</select>
+			<!--查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		select count(1) from message_info<include refid="query_condition"/>
+	</select>
+			<!--插入-->
+	<insert id="insert" parameterType="com.smart.campus.entity.po.MessageInfo">
+
+			INSERT INTO message_info 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.messageId!=null">
+				message_id,
+			</if>
+			<if test="bean.messageType!=null">
+				message_type,
+			</if>
+			<if test="bean.title!=null">
+				title,
+			</if>
+			<if test="bean.content!=null">
+				content,
+			</if>
+			<if test="bean.bizId!=null">
+				biz_id,
+			</if>
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.senderId!=null">
+				sender_id,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.messageId!=null">
+				#{bean.messageId},
+			</if>
+			<if test="bean.messageType!=null">
+				#{bean.messageType},
+			</if>
+			<if test="bean.title!=null">
+				#{bean.title},
+			</if>
+			<if test="bean.content!=null">
+				#{bean.content},
+			</if>
+			<if test="bean.bizId!=null">
+				#{bean.bizId},
+			</if>
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.senderId!=null">
+				#{bean.senderId},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+	</insert>
+
+			<!--插入或修改-->
+	<insert id="insertOrUpdate" parameterType="com.smart.campus.entity.po.MessageInfo">
+			INSERT INTO message_info 
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.messageId!=null">
+				message_id,
+			</if>
+			<if test="bean.messageType!=null">
+				message_type,
+			</if>
+			<if test="bean.title!=null">
+				title,
+			</if>
+			<if test="bean.content!=null">
+				content,
+			</if>
+			<if test="bean.bizId!=null">
+				biz_id,
+			</if>
+			<if test="bean.courseId!=null">
+				course_id,
+			</if>
+			<if test="bean.senderId!=null">
+				sender_id,
+			</if>
+			<if test="bean.createTime!=null">
+				create_time,
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.messageId!=null">
+				#{bean.messageId},
+			</if>
+			<if test="bean.messageType!=null">
+				#{bean.messageType},
+			</if>
+			<if test="bean.title!=null">
+				#{bean.title},
+			</if>
+			<if test="bean.content!=null">
+				#{bean.content},
+			</if>
+			<if test="bean.bizId!=null">
+				#{bean.bizId},
+			</if>
+			<if test="bean.courseId!=null">
+				#{bean.courseId},
+			</if>
+			<if test="bean.senderId!=null">
+				#{bean.senderId},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				#{bean.updateTime},
+			</if>
+		</trim>
+			on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.messageType!=null">
+				 message_type = values(message_type),
+			</if>
+			<if test="bean.title!=null">
+				 title = values(title),
+			</if>
+			<if test="bean.content!=null">
+				 content = values(content),
+			</if>
+			<if test="bean.bizId!=null">
+				 biz_id = values(biz_id),
+			</if>
+			<if test="bean.courseId!=null">
+				 course_id = values(course_id),
+			</if>
+			<if test="bean.senderId!=null">
+				 sender_id = values(sender_id),
+			</if>
+			<if test="bean.createTime!=null">
+				 create_time = values(create_time),
+			</if>
+			<if test="bean.updateTime!=null">
+				 update_time = values(update_time),
+			</if>
+
+		</trim>	</insert>
+			<!--批量插入-->
+	<insert id="insertBatch" parameterType="com.smart.campus.entity.po.MessageInfo" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO message_info (message_id,message_type,title,content,biz_id,course_id,sender_id,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.messageId},#{item.messageType},#{item.title},#{item.content},#{item.bizId},#{item.courseId},#{item.senderId},#{item.createTime},#{item.updateTime})
+		</foreach>
+	</insert>
+			<!--批量插入或更新-->
+	<insert id="insertOrUpdateBatch" parameterType="com.smart.campus.entity.po.MessageInfo" useGeneratedKeys="true" keyProperty="id">
+			INSERT INTO message_info (message_id,message_type,title,content,biz_id,course_id,sender_id,create_time,update_time) values
+		<foreach collection="list" item="item" separator="," >
+			(#{item.messageId},#{item.messageType},#{item.title},#{item.content},#{item.bizId},#{item.courseId},#{item.senderId},#{item.createTime},#{item.updateTime})
+		</foreach>
+			on DUPLICATE key update
+			message_id =values(message_id),message_type =values(message_type),title =values(title),content =values(content),biz_id =values(biz_id),course_id =values(course_id),sender_id =values(sender_id),create_time =values(create_time),update_time =values(update_time)
+	</insert>
+
+			<!--通过MessageId查询-->
+	<select id="selectByMessageId" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from message_info where message_id =#{messageId} 
+	</select>
+
+			<!--通过MessageId删除-->
+	<delete id="deleteByMessageId">
+		delete from message_info where message_id =#{messageId} 
+	</delete>
+
+			<!--通过MessageId修改-->
+	<update id="updateByMessageId" parameterType="com.smart.campus.entity.po.MessageInfo">
+		update message_info
+		<set>
+			<if test="bean.messageId!=null">
+				message_id=#{bean.messageId},
+			</if>
+			<if test="bean.messageType!=null">
+				message_type=#{bean.messageType},
+			</if>
+			<if test="bean.title!=null">
+				title=#{bean.title},
+			</if>
+			<if test="bean.content!=null">
+				content=#{bean.content},
+			</if>
+			<if test="bean.bizId!=null">
+				biz_id=#{bean.bizId},
+			</if>
+			<if test="bean.courseId!=null">
+				course_id=#{bean.courseId},
+			</if>
+			<if test="bean.senderId!=null">
+				sender_id=#{bean.senderId},
+			</if>
+			<if test="bean.createTime!=null">
+				create_time=#{bean.createTime},
+			</if>
+			<if test="bean.updateTime!=null">
+				update_time=#{bean.updateTime},
+			</if>
+		</set>
+		 where message_id =#{messageId} 
+	</update>
+
+</mapper>

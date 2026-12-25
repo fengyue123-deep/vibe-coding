@@ -85,5 +85,15 @@ public interface PaperSubmitService {
 	*/
 	Integer deleteByStudentIdAndCourseResourceId(Long studentId, String courseResourceId);
 
+	/**
+	 * 按学生ID与考试ID集合批量查询
+	*/
+	List<PaperSubmit> findListByStudentIdAndExamIds(Long studentId, List<String> examIds);
+
+	/**
+	 * 按提交ID集合批量查询
+	*/
+	List<PaperSubmit> findListBySubmitIds(List<String> submitIds);
+
 
 }

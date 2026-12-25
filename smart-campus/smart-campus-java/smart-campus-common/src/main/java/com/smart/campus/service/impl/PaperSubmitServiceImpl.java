@@ -139,5 +139,25 @@ public class PaperSubmitServiceImpl implements PaperSubmitService {
 		return this.paperSubmitMapper.deleteByStudentIdAndCourseResourceId(studentId, courseResourceId);
 	}
 
+	/**
+	 * 按学生ID与考试ID集合批量查询
+	*/
+	public List<PaperSubmit> findListByStudentIdAndExamIds(Long studentId, List<String> examIds){
+		if (studentId == null || examIds == null || examIds.isEmpty()){
+			return new java.util.ArrayList<>();
+		}
+		return this.paperSubmitMapper.selectByStudentIdAndExamIds(studentId, examIds);
+	}
+
+	/**
+	 * 按提交ID集合批量查询
+	*/
+	public List<PaperSubmit> findListBySubmitIds(List<String> submitIds){
+		if (submitIds == null || submitIds.isEmpty()){
+			return new java.util.ArrayList<>();
+		}
+		return this.paperSubmitMapper.selectBySubmitIds(submitIds);
+	}
+
 
 }

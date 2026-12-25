@@ -199,8 +199,8 @@ onBeforeUnmount(() => {
   <div v-loading="loading" class="take-page">
     <div v-if="exam" class="take-header">
       <div class="header-left">
-        <button class="back-btn" @click="goBack">
-          <i class="iconfont icon-back"></i>
+        <button class="back-btn" title="返回考试列表" @click="goBack">
+          <i class="iconfont icon-arrow-left"></i>
         </button>
         <div>
           <h2>{{ exam.examName }}</h2>
@@ -353,6 +353,11 @@ onBeforeUnmount(() => {
   background: #eef4ff;
   border: none;
   border-radius: 10px;
+  transition: background 0.2s;
+}
+
+.back-btn:hover {
+  background: #dce9ff;
 }
 
 .header-left h2 {

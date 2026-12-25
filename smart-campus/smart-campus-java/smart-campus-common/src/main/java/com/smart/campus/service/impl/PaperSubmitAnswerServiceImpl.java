@@ -8,6 +8,7 @@ import com.smart.campus.service.PaperSubmitAnswerService;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import com.smart.campus.mapper.PaperSubmitAnswerMapper;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -116,5 +117,21 @@ public class PaperSubmitAnswerServiceImpl implements PaperSubmitAnswerService {
 		return this.paperSubmitAnswerMapper.deleteBySubmitIdAndQuestionId(submitId, questionId);
 	}
 
+	/**
+	 * 根据SubmitId删除
+	*/
+	public Integer deleteBySubmitId(String submitId){
+		return this.paperSubmitAnswerMapper.deleteBySubmitId(submitId);
+	}
+
+	/**
+	 * 批量批阅：一次性更新多条答题明细的得分、对错、评语与批阅人 / 时间
+	*/
+	public Integer updateGradeBatch(List<PaperSubmitAnswer> list, Long graderId, Date gradeTime){
+		if (list == null || list.isEmpty()){
+			return 0;
+		}
+		return this.paperSubmitAnswerMapper.updateGradeBatch(list, graderId, gradeTime);
+	}
 
 }

@@ -3,7 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 
 import BaseDialog from '@/components/BaseDialog.vue'
-import { getPaperSubmitDetail, gradeAnswer } from '@/api/paperSubmit'
+import { getPaperSubmitDetail, gradeAnswer, gradePaperSubmitBatch } from '@/api/paperSubmit'
 
 const props = defineProps({
   modelValue: {
@@ -25,6 +25,7 @@ const dialogVisible = computed({
 
 const loading = ref(false)
 const saving = ref(false)
+const batchSaving = ref(false)
 const detail = ref(null)
 
 // 简答题批阅草稿：answerId -> { score, comment }
@@ -81,11 +82,36 @@ function isManualShort(answer) {
   return answer.questionType === 4 && answer.gradeType === 2
 }
 
+// 判断已批阅简答题的草稿是否被修改
+function isDraftChanged(answer, draft) {
+  if (!draft) return false
+  const originScore = answer.scoreObtained == null ? null : Number(answer.scoreObtained)
+  const draftScore = draft.score === null || draft.score === undefined || draft.score === ''
+    ? null
+    : Number(draft.score)
+  return draftScore !== originScore || (draft.comment || '') !== (answer.teacherComment || '')
+}
+
+// 待批阅或已被修改的简答题（用于一键提交批阅）
+const batchCandidates = computed(() =>
+  answers.value.filter((answer) => {
+    if (!isManualShort(answer)) return false
+    return answer.isCorrect == null || isDraftChanged(answer, gradeDraft[answer.answerId])
+  })
+)
+
 function answerState(answer) {
-  if (isManualShort(answer) && answer.isCorrect == null) {
-    return { text: '待批阅', type: 'warning' }
+  if (isManualShort(answer)) {
+    return answer.isCorrect == null
+      ? { text: '待批阅', type: 'warning' }
+      : { text: '已批阅', type: 'success' }
   }
   return answer.isCorrect === 1 ? { text: '正确', type: 'success' } : { text: '错误', type: 'danger' }
+}
+
+function obtainedText(answer) {
+  if (isManualShort(answer) && answer.isCorrect == null) return '-'
+  return formatScore(answer.scoreObtained)
 }
 
 async function loadDetail() {
@@ -105,7 +131,9 @@ function resetDraft() {
   ;(detail.value?.answers || []).forEach((answer) => {
     if (isManualShort(answer)) {
       gradeDraft[answer.answerId] = {
-        score: answer.scoreObtained == null ? null : Number(answer.scoreObtained),
+        score: answer.isCorrect == null
+          ? null
+          : (answer.scoreObtained == null ? null : Number(answer.scoreObtained)),
         comment: answer.teacherComment || ''
       }
     }
@@ -138,11 +166,48 @@ async function handleGrade(answer) {
   }
 }
 
+async function handleBatchGrade() {
+  const candidates = batchCandidates.value
+  if (!candidates.length) {
+    ElMessage.info('暂无待批阅或已改动的简答题')
+    return
+  }
+  const payload = []
+  for (const answer of candidates) {
+    const draft = gradeDraft[answer.answerId] || {}
+    const maxScore = Number(answer.questionScore || 0)
+    if (draft.score === null || draft.score === undefined || draft.score === '') {
+      ElMessage.warning(`请填写第 ${answer.questionNo ?? ''} 题的得分`)
+      return
+    }
+    if (Number(draft.score) < 0 || Number(draft.score) > maxScore) {
+      ElMessage.warning(`第 ${answer.questionNo ?? ''} 题得分需在 0 到 ${formatScore(maxScore)} 之间`)
+      return
+    }
+    payload.push({
+      answerId: answer.answerId,
+      scoreObtained: Number(draft.score),
+      teacherComment: draft.comment || ''
+    })
+  }
+  batchSaving.value = true
+  try {
+    const count = await gradePaperSubmitBatch({ submitId: props.submitId, answers: payload })
+    ElMessage.success(`已提交批阅 ${count || payload.length} 道简答题`)
+    await loadDetail()
+    emit('success')
+  } finally {
+    batchSaving.value = false
+  }
+}
+
 watch(
   () => props.modelValue,
   (visible) => {
     if (visible) {
       loadDetail()
+    } else {
+      detail.value = null
     }
   }
 )
@@ -203,7 +268,7 @@ watch(
                 {{ answerState(answer).text }}
               </el-tag>
               <span class="question-score">
-                {{ formatScore(answer.scoreObtained) }} / {{ formatScore(answer.questionScore) }} 分
+                {{ obtainedText(answer) }} / {{ formatScore(answer.questionScore) }} 分
               </span>
             </div>
             <p class="question-content">{{ answer.questionContent }}</p>
@@ -258,7 +323,15 @@ watch(
     </div>
 
     <template #footer="{ close }">
-      <el-button type="primary" @click="close">关 闭</el-button>
+      <el-button
+        type="success"
+        :loading="batchSaving"
+        :disabled="loading || saving || !batchCandidates.length"
+        @click="handleBatchGrade"
+      >
+        一键批阅
+      </el-button>
+      <el-button @click="close">关 闭</el-button>
     </template>
   </BaseDialog>
 </template>

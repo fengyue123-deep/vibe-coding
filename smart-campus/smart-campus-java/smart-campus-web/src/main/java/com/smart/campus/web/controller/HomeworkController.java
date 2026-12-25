@@ -30,11 +30,14 @@ public class HomeworkController extends ABaseController {
 
     /**
      * 进入课后习题作答（返回题目，不含答案）
+     * redo=true 表示重做，忽略历史提交状态
      */
     @GetMapping("take")
-    public ResponseVo<HomeworkTakeWebVO> take(@RequestParam("courseResourceId") String courseResourceId)
+    public ResponseVo<HomeworkTakeWebVO> take(@RequestParam("courseResourceId") String courseResourceId,
+                                              @RequestParam(value = "redo", required = false,
+                                                      defaultValue = "false") boolean redo)
             throws BusinessException {
-        return getSuccessResponseVo(homeworkWebBiz.take(courseResourceId));
+        return getSuccessResponseVo(homeworkWebBiz.take(courseResourceId, redo));
     }
 
     /**

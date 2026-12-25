@@ -519,7 +519,12 @@
 
 			<!--通过SubmitIdAndQuestionId删除-->
 	<delete id="deleteBySubmitIdAndQuestionId">
-		delete from paper_submit_answer where submit_id =#{submitId}  and question_id =#{questionId} 
+		delete from paper_submit_answer where submit_id =#{submitId}  and question_id =#{questionId}
+	</delete>
+
+			<!--通过SubmitId删除-->
+	<delete id="deleteBySubmitId">
+		delete from paper_submit_answer where submit_id =#{submitId}
 	</delete>
 
 			<!--通过SubmitIdAndQuestionId修改-->
@@ -579,6 +584,33 @@
 			</if>
 		</set>
 		 where submit_id =#{submitId}  and question_id =#{questionId} 
+	</update>
+
+			<!--批量批阅：一次性更新多条答题明细的得分、对错、评语与批阅人 / 时间-->
+	<update id="updateGradeBatch">
+		update paper_submit_answer
+		set score_obtained = case answer_id
+			<foreach collection="list" item="item">
+				when #{item.answerId} then #{item.scoreObtained}
+			</foreach>
+			end,
+			is_correct = case answer_id
+			<foreach collection="list" item="item">
+				when #{item.answerId} then #{item.isCorrect}
+			</foreach>
+			end,
+			teacher_comment = case answer_id
+			<foreach collection="list" item="item">
+				when #{item.answerId} then #{item.teacherComment,jdbcType=VARCHAR}
+			</foreach>
+			end,
+			grader_id = #{graderId},
+			grade_time = #{gradeTime},
+			update_time = #{gradeTime}
+		where answer_id in
+		<foreach collection="list" item="item" open="(" separator="," close=")">
+			#{item.answerId}
+		</foreach>
 	</update>
 
 </mapper>

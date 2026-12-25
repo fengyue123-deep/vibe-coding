@@ -10,6 +10,8 @@ const router = useRouter()
 
 const courseId = route.params.courseId
 const courseResourceId = route.params.courseResourceId
+// 重做模式：忽略历史提交，重新作答并覆盖原成绩
+const redo = route.query.redo === '1'
 const loading = ref(true)
 const submitting = ref(false)
 const homework = ref(null)
@@ -80,7 +82,7 @@ function resultPath() {
 async function loadData() {
   loading.value = true
   try {
-    const data = await getHomeworkTake(courseResourceId)
+    const data = await getHomeworkTake(courseResourceId, redo)
     homework.value = data
     if (data.submitted) {
       ElMessage.info('你已提交本题，正在跳转结果页')
@@ -139,6 +141,7 @@ function buildPayload() {
   return {
     courseResourceId,
     durationSeconds: Math.floor((Date.now() - answeredAt) / 1000),
+    redo,
     answers: list
   }
 }

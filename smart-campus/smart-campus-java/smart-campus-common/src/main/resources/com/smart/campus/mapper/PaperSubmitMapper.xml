@@ -615,7 +615,25 @@
 				update_time=#{bean.updateTime},
 			</if>
 		</set>
-		 where student_id =#{studentId}  and course_resource_id =#{courseResourceId} 
+		 where student_id =#{studentId}  and course_resource_id =#{courseResourceId}
 	</update>
+
+			<!--按学生ID与考试ID集合批量查询-->
+	<select id="selectByStudentIdAndExamIds" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from paper_submit
+		where student_id = #{studentId} and exam_id in
+		<foreach collection="examIds" item="examId" open="(" separator="," close=")">
+			#{examId}
+		</foreach>
+	</select>
+
+			<!--按提交ID集合批量查询-->
+	<select id="selectBySubmitIds" resultMap="base_result_map">
+		select <include refid="base_column_list"/> from paper_submit
+		where submit_id in
+		<foreach collection="submitIds" item="submitId" open="(" separator="," close=")">
+			#{submitId}
+		</foreach>
+	</select>
 
 </mapper>

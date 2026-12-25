@@ -37,6 +37,11 @@ public class ClassInfoQuery extends BaseParam {
 	private Long majorId;
 
 	/**
+	 * 所属专业ID集合（按专业批量筛选班级用）
+	*/
+	private java.util.List<Long> majorIds;
+
+	/**
 	 * 所属院系ID（冗余，便于按院系直接筛选）
 	*/
 
@@ -133,6 +138,14 @@ public class ClassInfoQuery extends BaseParam {
 
 	public Long getMajorId() {
 		return majorId;
+	}
+
+	public void setMajorIds(java.util.List<Long> majorIds) {
+		this.majorIds = majorIds;
+	}
+
+	public java.util.List<Long> getMajorIds() {
+		return majorIds;
 	}
 
 	public void setDepartmentId(Long departmentId) {

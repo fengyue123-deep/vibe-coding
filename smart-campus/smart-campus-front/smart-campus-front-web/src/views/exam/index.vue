@@ -23,6 +23,21 @@ const statusMeta = {
   finished: { text: '已结束', type: 'info' }
 }
 
+// 已结束考试的提交 / 批阅状态：后端 submitStatus 1待批阅 2批阅完成，空为未提交
+function isSubmitted(exam) {
+  return exam.submitStatus === 1 || exam.submitStatus === 2
+}
+
+function submitMeta(exam) {
+  if (exam.submitStatus === 2) {
+    return { text: '批阅完成', type: 'success' }
+  }
+  if (exam.submitStatus === 1) {
+    return { text: '已提交 · 待批阅', type: 'warning' }
+  }
+  return { text: '未提交', type: 'info' }
+}
+
 const weekMap = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
 // 解析后端 "yyyy-MM-dd HH:mm:ss" 字符串为分段字段，避免时区转换偏差
@@ -107,6 +122,10 @@ function handleExam(exam) {
     router.push(`/exams/${exam.examId}`)
     return
   }
+  if (!isSubmitted(exam)) {
+    ElMessage.info('本场考试未提交，暂无成绩')
+    return
+  }
   router.push(`/exams/${exam.examId}/result`)
 }
 
@@ -155,7 +174,15 @@ onMounted(loadData)
         <div class="exam-main">
           <div class="exam-head">
             <h3>{{ exam.examName }}</h3>
-            <el-tag :type="statusMeta[exam.status].type" effect="light" round>
+            <el-tag
+              v-if="exam.status === 'finished'"
+              :type="submitMeta(exam).type"
+              effect="light"
+              round
+            >
+              {{ submitMeta(exam).text }}
+            </el-tag>
+            <el-tag v-else :type="statusMeta[exam.status].type" effect="light" round>
               {{ statusMeta[exam.status].text }}
             </el-tag>
           </div>
@@ -172,9 +199,18 @@ onMounted(loadData)
           <el-button
             :type="exam.status === 'ongoing' ? 'danger' : 'primary'"
             round
+            :disabled="exam.status === 'finished' && !isSubmitted(exam)"
             @click="handleExam(exam)"
           >
-            {{ exam.status === 'pending' ? '查看详情' : exam.status === 'ongoing' ? '继续考试' : '查看详情' }}
+            {{
+              exam.status === 'pending'
+                ? '查看详情'
+                : exam.status === 'ongoing'
+                  ? '继续考试'
+                  : isSubmitted(exam)
+                    ? '查看详情'
+                    : '未提交'
+            }}
           </el-button>
         </div>
       </article>

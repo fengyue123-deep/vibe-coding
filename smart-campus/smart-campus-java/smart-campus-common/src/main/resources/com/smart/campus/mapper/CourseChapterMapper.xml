@@ -273,6 +273,16 @@
 		 where chapter_id =#{chapterId} 
 	</update>
 
+			<!--按课程ID集合批量查询章节-->
+	<select id="selectByCourseIds" resultMap="base_result_map">
+		select <include refid="base_column_list"/>
+		from course_chapter
+		where course_id in
+		<foreach collection="courseIds" item="courseId" open="(" separator="," close=")">
+			#{courseId}
+		</foreach>
+	</select>
+
 			<!--按课程ID集合统计章节数量（返回列：courseId、total）-->
 	<select id="selectCountGroupByCourseIds" resultType="java.util.Map">
 		select course_id as courseId, count(1) as total

@@ -9,16 +9,22 @@ import com.smart.campus.admin.entity.vo.SysNoticeFormOptionsVO;
 import com.smart.campus.admin.entity.vo.SysNoticeVO;
 import com.smart.campus.entity.po.ClassInfo;
 import com.smart.campus.entity.po.Major;
+import com.smart.campus.entity.po.Student;
 import com.smart.campus.entity.po.SysNotice;
 import com.smart.campus.entity.po.SysUser;
 import com.smart.campus.entity.query.ClassInfoQuery;
 import com.smart.campus.entity.query.MajorQuery;
+import com.smart.campus.entity.query.StudentQuery;
 import com.smart.campus.entity.query.SysNoticeQuery;
+import com.smart.campus.entity.query.SysUserQuery;
 import com.smart.campus.entity.vo.PaginationResultVo;
+import com.smart.campus.enums.MessageTypeEnum;
 import com.smart.campus.enums.ResponseCodeEnum;
 import com.smart.campus.exception.BusinessException;
 import com.smart.campus.service.ClassInfoService;
 import com.smart.campus.service.MajorService;
+import com.smart.campus.service.MessageSendService;
+import com.smart.campus.service.StudentService;
 import com.smart.campus.service.SysNoticeService;
 import com.smart.campus.service.SysUserService;
 import jakarta.annotation.Resource;
@@ -75,6 +81,12 @@ public class SysNoticeAdminBiz {
 
     @Resource
     private SysUserService sysUserService;
+
+    @Resource
+    private StudentService studentService;
+
+    @Resource
+    private MessageSendService messageSendService;
 
     /**
      * 分页查询公告列表
@@ -182,6 +194,9 @@ public class SysNoticeAdminBiz {
         bean.setPublishTime(Integer.valueOf(1).equals(dto.getStatus()) ? now : null);
         bean.setCreateTime(now);
         sysNoticeService.add(bean);
+        if (Integer.valueOf(1).equals(bean.getStatus())) {
+            sendNoticeMessage(bean);
+        }
     }
 
     /**
@@ -199,6 +214,17 @@ public class SysNoticeAdminBiz {
             bean.setPublishTime(now);
         }
         sysNoticeService.updateByNoticeId(bean, exist.getNoticeId());
+
+        // 未发布 → 已发布：向发布范围内学生下发公告消息
+        if (Integer.valueOf(1).equals(dto.getStatus()) && !Integer.valueOf(1).equals(exist.getStatus())) {
+            SysNotice notice = new SysNotice();
+            BeanUtils.copyProperties(exist, notice);
+            notice.setNoticeTitle(dto.getNoticeTitle());
+            notice.setNoticeContent(dto.getNoticeContent());
+            notice.setPublishScope(dto.getPublishScope());
+            notice.setTargetId(targetId);
+            sendNoticeMessage(notice);
+        }
     }
 
     /**
@@ -218,6 +244,9 @@ public class SysNoticeAdminBiz {
             bean.setPublishTime(now);
         }
         sysNoticeService.updateByNoticeId(bean, exist.getNoticeId());
+        if (status == 1 && !Integer.valueOf(1).equals(exist.getStatus())) {
+            sendNoticeMessage(exist);
+        }
     }
 
     /**
@@ -369,6 +398,59 @@ public class SysNoticeAdminBiz {
             map.put(user.getUserId(), user.getRealName());
         }
         return map;
+    }
+
+    /**
+     * 发送公告消息：按发布范围解析接收学生，批量写入站内消息
+     */
+    private void sendNoticeMessage(SysNotice notice) {
+        if (notice == null) {
+            return;
+        }
+        List<Long> receiverIds = resolveNoticeReceiverIds(notice.getPublishScope(),
+                parseTargetIds(notice.getTargetId()));
+        if (receiverIds.isEmpty()) {
+            return;
+        }
+        messageSendService.sendMessage(MessageTypeEnum.ANNOUNCEMENT.getType(), notice.getNoticeTitle(),
+                notice.getNoticeContent(), notice.getNoticeId(), null, notice.getPublisherId(), receiverIds);
+    }
+
+    /**
+     * 按发布范围解析学生用户ID集合：全部用户 / 学生 → 全部启用学生；指定班级 → 班级内学生；指定专业 → 专业下班级内学生
+     */
+    private List<Long> resolveNoticeReceiverIds(Integer publishScope, List<Long> targetIds) {
+        if (Integer.valueOf(SCOPE_CLASS).equals(publishScope)) {
+            return loadStudentIdsByClassIds(targetIds);
+        }
+        if (Integer.valueOf(SCOPE_MAJOR).equals(publishScope)) {
+            if (targetIds == null || targetIds.isEmpty()) {
+                return new ArrayList<>();
+            }
+            ClassInfoQuery classQuery = new ClassInfoQuery();
+            classQuery.setMajorIds(targetIds);
+            List<Long> classIds = classInfoService.findListByParam(classQuery).stream()
+                    .map(ClassInfo::getClassId)
+                    .collect(Collectors.toList());
+            return loadStudentIdsByClassIds(classIds);
+        }
+        SysUserQuery userQuery = new SysUserQuery();
+        userQuery.setRoleType(3);
+        userQuery.setStatus(1);
+        return sysUserService.findListByParam(userQuery).stream()
+                .map(SysUser::getUserId)
+                .collect(Collectors.toList());
+    }
+
+    private List<Long> loadStudentIdsByClassIds(List<Long> classIds) {
+        if (classIds == null || classIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+        StudentQuery studentQuery = new StudentQuery();
+        studentQuery.setClassIds(classIds);
+        return studentService.findListByParam(studentQuery).stream()
+                .map(Student::getUserId)
+                .collect(Collectors.toList());
     }
 
     private SysNotice requireNotice(String noticeId) throws BusinessException {

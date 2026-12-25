@@ -2,12 +2,12 @@
 // 与后端 /homework 模块对齐：作答页 / 提交 / 结果查看。
 import request from '@/utils/request'
 
-// 进入课后习题作答（返回题目，不含答案）
-export function getHomeworkTake(courseResourceId) {
+// 进入课后习题作答（返回题目，不含答案）；redo=true 表示重做
+export function getHomeworkTake(courseResourceId, redo = false) {
   return request({
     url: '/homework/take',
     method: 'get',
-    params: { courseResourceId }
+    params: { courseResourceId, redo }
   })
 }
 

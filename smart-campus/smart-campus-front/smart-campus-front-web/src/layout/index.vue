@@ -1,14 +1,16 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 import { studentLogout } from '@/api/auth'
+import { useMessageStore } from '@/stores/message'
 import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const messageStore = useMessageStore()
 
 // 学生端导航菜单（图标使用 src/assets/icon 下的字体图标）
 const menus = [
@@ -23,6 +25,15 @@ const menus = [
 
 const activePath = computed(() => route.path)
 const pageTitle = computed(() => route.meta?.title || '首页')
+
+// 顶栏头像加载失败时回退为姓名首字
+const avatarError = ref(false)
+watch(
+  () => userStore.avatarUrl,
+  () => {
+    avatarError.value = false
+  }
+)
 
 async function handleUserCommand(command) {
   if (command === 'profile') {
@@ -47,9 +58,15 @@ async function handleUserCommand(command) {
     // 退出接口失败不阻断本地退出
   }
   userStore.logout()
+  messageStore.reset()
   ElMessage.success('已退出登录')
   router.replace('/login')
 }
+
+// 进入布局后拉取一次未读消息统计，用于侧边栏角标
+onMounted(() => {
+  messageStore.refreshUnreadCount()
+})
 </script>
 
 <template>
@@ -75,6 +92,12 @@ async function handleUserCommand(command) {
         >
           <i class="iconfont" :class="item.icon"></i>
           <span class="menu-label">{{ item.name }}</span>
+          <span
+            v-if="item.path === '/messages' && messageStore.unreadCount > 0"
+            class="menu-badge"
+          >
+            {{ messageStore.unreadCount > 99 ? '99+' : messageStore.unreadCount }}
+          </span>
         </router-link>
       </nav>
 
@@ -93,7 +116,11 @@ async function handleUserCommand(command) {
 
         <el-dropdown trigger="click" @command="handleUserCommand">
           <div class="topbar-user">
-            <el-avatar :size="36" :src="userStore.userInfo.avatar || undefined">
+            <el-avatar
+              :size="36"
+              :src="avatarError ? undefined : userStore.avatarUrl || undefined"
+              @error="avatarError = true"
+            >
               {{ userStore.avatarText }}
             </el-avatar>
             <div class="user-meta">
@@ -225,6 +252,22 @@ async function handleUserCommand(command) {
   background: #8ec5ff;
 }
 
+.menu-badge {
+  position: absolute;
+  top: 7px;
+  right: 10px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  color: #ffffff;
+  text-align: center;
+  background: #f03e3e;
+  border-radius: 9px;
+}
+
 .sidebar-footer {
   display: flex;
   align-items: center;
@@ -338,6 +381,16 @@ async function handleUserCommand(command) {
   .menu-item {
     justify-content: center;
     padding: 0;
+  }
+
+  .menu-badge {
+    top: 4px;
+    right: 4px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    font-size: 10px;
+    line-height: 16px;
   }
 
   .topbar {

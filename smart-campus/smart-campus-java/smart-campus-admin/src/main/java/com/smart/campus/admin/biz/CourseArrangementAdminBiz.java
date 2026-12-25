@@ -5,27 +5,35 @@ import com.smart.campus.admin.entity.vo.CourseChapterVO;
 import com.smart.campus.admin.entity.vo.CourseLessonVO;
 import com.smart.campus.admin.entity.vo.CourseResourceVO;
 import com.smart.campus.entity.po.CourseChapter;
+import com.smart.campus.entity.po.CourseClass;
 import com.smart.campus.entity.po.CourseInfo;
 import com.smart.campus.entity.po.CourseLesson;
 import com.smart.campus.entity.po.CourseResource;
 import com.smart.campus.entity.po.PaperInfo;
 import com.smart.campus.entity.po.ResourceInfo;
+import com.smart.campus.entity.po.Student;
 import com.smart.campus.entity.po.StudentCourseProgress;
 import com.smart.campus.entity.query.CourseChapterQuery;
+import com.smart.campus.entity.query.CourseClassQuery;
 import com.smart.campus.entity.query.CourseLessonQuery;
 import com.smart.campus.entity.query.CourseResourceQuery;
 import com.smart.campus.entity.query.StudentCourseProgressQuery;
+import com.smart.campus.entity.query.StudentQuery;
+import com.smart.campus.enums.MessageTypeEnum;
 import com.smart.campus.enums.ResponseCodeEnum;
 import com.smart.campus.exception.BusinessException;
 import com.smart.campus.service.CourseChapterService;
+import com.smart.campus.service.CourseClassService;
 import com.smart.campus.service.CourseInfoService;
 import com.smart.campus.service.CourseLessonService;
 import com.smart.campus.service.CourseResourceService;
+import com.smart.campus.service.MessageSendService;
 import com.smart.campus.service.PaperInfoService;
 import com.smart.campus.service.ResourceInfoService;
 import com.smart.campus.service.StudentCourseProgressService;
 import com.smart.campus.service.StudentLearnLogService;
 import com.smart.campus.service.StudentLessonProgressService;
+import com.smart.campus.service.StudentService;
 import jakarta.annotation.Resource;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
@@ -42,6 +50,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -105,6 +114,15 @@ public class CourseArrangementAdminBiz {
 
     @Resource
     private StudentCourseProgressService studentCourseProgressService;
+
+    @Resource
+    private CourseClassService courseClassService;
+
+    @Resource
+    private StudentService studentService;
+
+    @Resource
+    private MessageSendService messageSendService;
 
     /**
      * 加载课程章节列表
@@ -349,6 +367,41 @@ public class CourseArrangementAdminBiz {
         CourseInfo update = new CourseInfo();
         update.setUpdateTime(now);
         courseInfoService.updateByCourseId(update, courseId);
+
+        // 12. 课程内容更新后向课程关联班级学生下发课程通知
+        sendCourseUpdateMessage(course, chapters.size(), lessons.size());
+    }
+
+    /**
+     * 向课程关联班级学生下发课程内容更新通知
+     */
+    private void sendCourseUpdateMessage(CourseInfo course, int chapterCount, int lessonCount) {
+        if (course == null) {
+            return;
+        }
+        CourseClassQuery classQuery = new CourseClassQuery();
+        classQuery.setCourseId(course.getCourseId());
+        List<Long> classIds = courseClassService.findListByParam(classQuery).stream()
+                .map(CourseClass::getClassId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (classIds.isEmpty()) {
+            return;
+        }
+        StudentQuery studentQuery = new StudentQuery();
+        studentQuery.setClassIds(classIds);
+        List<Long> receiverIds = studentService.findListByParam(studentQuery).stream()
+                .map(Student::getUserId)
+                .collect(Collectors.toList());
+        if (receiverIds.isEmpty()) {
+            return;
+        }
+        String title = "课程内容更新：" + course.getCourseName();
+        String content = "课程《" + course.getCourseName() + "》的课程内容已更新（共 " + chapterCount + " 个章节、"
+                + lessonCount + " 个课时），点击查看最新课程内容。";
+        messageSendService.sendMessage(MessageTypeEnum.COURSE_NOTICE.getType(), title, content,
+                course.getCourseId(), course.getCourseId(), course.getTeacherId(), receiverIds);
     }
 
     /**

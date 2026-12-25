@@ -19,6 +19,11 @@ public class HomeworkSubmitDTO {
     private Integer durationSeconds;
 
     /**
+     * 是否重做：true 时覆盖该课后习题的历史提交，否则重复提交将被拒绝
+     */
+    private Boolean redo;
+
+    /**
      * 答题明细
      */
     private List<ExamAnswerItemDTO> answers;
@@ -37,6 +42,14 @@ public class HomeworkSubmitDTO {
 
     public void setDurationSeconds(Integer durationSeconds) {
         this.durationSeconds = durationSeconds;
+    }
+
+    public Boolean getRedo() {
+        return redo;
+    }
+
+    public void setRedo(Boolean redo) {
+        this.redo = redo;
     }
 
     public List<ExamAnswerItemDTO> getAnswers() {

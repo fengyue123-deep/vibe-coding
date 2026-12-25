@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import com.smart.campus.mapper.StudentLearnLogMapper;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @Description: 学生学习记录日志表
@@ -103,6 +104,34 @@ public class StudentLearnLogServiceImpl implements StudentLearnLogService {
 			return 0;
 		}
 		return this.studentLearnLogMapper.deleteByLessonIds(lessonIds);
+	}
+
+	/**
+	 * 按日期聚合学习时长（开始时间 >= startDate，返回列：learnDate、duration）
+	*/
+	public List<Map<String, Object>> findDailyDuration(Long studentId, String startDate){
+		return this.studentLearnLogMapper.selectDailyDuration(studentId, startDate);
+	}
+
+	/**
+	 * 按学习类型聚合学习时长（返回列：learnType、duration）
+	*/
+	public List<Map<String, Object>> findLearnTypeDuration(Long studentId){
+		return this.studentLearnLogMapper.selectLearnTypeDuration(studentId);
+	}
+
+	/**
+	 * 查询有学习记录的日期集合（yyyy-MM-dd，倒序）
+	*/
+	public List<String> findLearnDates(Long studentId){
+		return this.studentLearnLogMapper.selectLearnDates(studentId);
+	}
+
+	/**
+	 * 按日期聚合全平台学习人次（开始时间 >= startDate，返回列：learnDate、total）
+	*/
+	public List<Map<String, Object>> findDailyLearnCount(String startDate){
+		return this.studentLearnLogMapper.selectDailyLearnCount(startDate);
 	}
 
 

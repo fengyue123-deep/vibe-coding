@@ -26,6 +26,18 @@ export const useUserStore = defineStore('user', () => {
     return name.charAt(0)
   })
 
+  // 头像访问地址：后端存的是头像文件名，通过个人中心头像接口读取
+  const avatarUrl = computed(() => {
+    const avatar = userInfo.value.avatar
+    if (!avatar) {
+      return ''
+    }
+    if (avatar.startsWith('http://') || avatar.startsWith('https://') || avatar.startsWith('data:')) {
+      return avatar
+    }
+    return `/api/adminProfile/avatar/${avatar}`
+  })
+
   // 是否拥有某菜单编码（菜单跳转 / 按钮级权限用）
   function hasMenuCode(code) {
     return menuCodes.value.includes(code)
@@ -86,6 +98,7 @@ export const useUserStore = defineStore('user', () => {
     menuCodes,
     menusLoaded,
     avatarText,
+    avatarUrl,
     firstMenuPath,
     hasMenuCode,
     setToken,

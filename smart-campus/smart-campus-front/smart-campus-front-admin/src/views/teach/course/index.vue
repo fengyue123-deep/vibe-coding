@@ -5,6 +5,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import BaseDataTable from '@/components/BaseDataTable.vue'
 import CourseFormDialog from './CourseFormDialog.vue'
 import CourseEditorDrawer from './CourseEditorDrawer.vue'
+import HomeworkGradeDialog from './HomeworkGradeDialog.vue'
 import { loadCourseList, deleteCourse, updateCourseStatus } from '@/api/course'
 import { getResourceCover } from '@/api/resource'
 import {
@@ -50,7 +51,7 @@ const columns = [
   { prop: 'recordStatus', label: '录制状态', width: 100, align: 'center', slot: 'recordStatus' },
   { prop: 'status', label: '状态', width: 80, align: 'center', slot: 'status' },
   { prop: 'createTime', label: '创建时间', width: 180, sortable: true },
-  { prop: 'operation', label: '操作', width: 220, slot: 'operation', fixed: 'right' }
+  { prop: 'operation', label: '操作', width: 180, align: 'center', slot: 'operation', fixed: 'right' }
 ]
 
 async function loadList() {
@@ -168,6 +169,17 @@ function handleArrange(row) {
 
 function handleEditorClosed() {
   loadList()
+}
+
+// ---------- 课后习题批改 ----------
+const homeworkVisible = ref(false)
+const homeworkCourseId = ref('')
+const homeworkCourseName = ref('')
+
+function handleHomework(row) {
+  homeworkCourseId.value = row.courseId
+  homeworkCourseName.value = row.courseName
+  homeworkVisible.value = true
 }
 
 // ---------- 启用 / 停用 ----------
@@ -317,10 +329,17 @@ onMounted(loadList)
             />
           </template>
           <template #operation="{ row }">
-            <el-button link type="primary" @click="handleArrange(row)">课程编排</el-button>
-            <el-button link type="primary" @click="handleView(row)">查看</el-button>
-            <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
-            <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
+            <div class="operation-rows">
+              <div class="operation-row">
+                <el-button link type="primary" @click="handleView(row)">查看</el-button>
+                <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
+                <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
+              </div>
+              <div class="operation-row">
+                <el-button link type="primary" @click="handleArrange(row)">课程编排</el-button>
+                <el-button link type="primary" @click="handleHomework(row)">作业批改</el-button>
+              </div>
+            </div>
           </template>
         </BaseDataTable>
       </div>
@@ -339,6 +358,13 @@ onMounted(loadList)
       v-model="editorVisible"
       :course-id="editorCourseId"
       @closed="handleEditorClosed"
+    />
+
+    <!-- 课后习题批改弹窗 -->
+    <HomeworkGradeDialog
+      v-model="homeworkVisible"
+      :course-id="homeworkCourseId"
+      :course-name="homeworkCourseName"
     />
   </div>
 </template>
@@ -451,6 +477,25 @@ onMounted(loadList)
         height: 100%;
         font-size: 32px;
         color: var(--color-text-placeholder);
+      }
+    }
+
+    // 操作列按钮分两行展示，避免列宽过宽
+    .operation-rows {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .operation-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+
+      :deep(.el-button + .el-button) {
+        margin-left: 0;
       }
     }
   }

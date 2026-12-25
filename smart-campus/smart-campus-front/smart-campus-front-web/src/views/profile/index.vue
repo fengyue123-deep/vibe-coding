@@ -1,87 +1,193 @@
 <script setup>
-import { reactive } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
+import { getStudentProfile, updateStudentProfile } from '@/api/profile'
 import { useUserStore } from '@/stores/user'
+import AvatarUpload from './components/AvatarUpload.vue'
+import PasswordDialog from './components/PasswordDialog.vue'
+import PhoneDialog from './components/PhoneDialog.vue'
 
 const userStore = useUserStore()
 
+const loading = ref(false)
+const saving = ref(false)
+const profile = ref({})
+
+const passwordVisible = ref(false)
+const phoneVisible = ref(false)
+
+const formRef = ref(null)
 const form = reactive({
-  realName: userStore.userInfo.realName || '张同学',
-  studentNo: userStore.userInfo.studentNo || '2023010101',
-  gender: userStore.userInfo.gender ?? 1,
-  phone: userStore.userInfo.phone || '138****8888',
-  email: 'student@example.com',
-  className: userStore.userInfo.className || '计算机科学与技术 2023-1 班',
-  admissionYear: '2023'
+  realName: '',
+  gender: 0,
+  phone: '',
+  email: ''
 })
 
-const achievements = [
-  { label: '连续学习', value: '6', unit: '天', icon: 'icon-completed' },
-  { label: '完成课程', value: '2', unit: '门', icon: 'icon-courses' },
-  { label: '学习时长', value: '23.5', unit: '小时', icon: 'icon-time' }
-]
-
-function handleSave() {
-  ElMessage.success('个人资料保存成功（示例数据）')
+const rules = {
+  realName: [
+    { required: true, message: '请输入姓名', trigger: 'blur' },
+    { max: 50, message: '姓名不能超过50个字符', trigger: 'blur' }
+  ],
+  gender: [{ required: true, message: '请选择性别', trigger: 'change' }],
+  phone: [
+    { required: true, message: '请输入手机号', trigger: 'blur' },
+    { pattern: /^1[3-9]\d{9}$/, message: '手机号格式不正确', trigger: 'blur' }
+  ],
+  email: [{ type: 'email', message: '邮箱格式不正确', trigger: 'blur' }]
 }
 
-function handleChangePassword() {
-  ElMessage.info('修改密码功能建设中')
+// 头部展示：院系 · 专业 · 班级
+const schoolText = computed(() => {
+  const info = profile.value
+  const parts = [info.departmentName, info.majorName, info.className].filter(Boolean)
+  return parts.length ? parts.join(' · ') : '学生'
+})
+
+// 学习成就
+const achievements = computed(() => [
+  { label: '连续学习', value: profile.value.continuousDays ?? 0, unit: '天' },
+  { label: '完成课程', value: profile.value.completedCourseCount ?? 0, unit: '门' },
+  { label: '学习时长', value: formatHours(profile.value.totalLearnHours), unit: '小时' }
+])
+
+const registerDate = computed(() => {
+  const time = profile.value.createTime
+  return time ? String(time).slice(0, 10) : ''
+})
+
+function formatHours(value) {
+  const num = Number(value || 0)
+  return Number.isInteger(num) ? String(num) : num.toFixed(1)
 }
 
-function handleBindPhone() {
-  ElMessage.info('手机绑定功能建设中')
+function fillForm() {
+  const info = profile.value
+  form.realName = info.realName || ''
+  form.gender = info.gender ?? 0
+  form.phone = info.phone || ''
+  form.email = info.email || ''
 }
+
+function syncUserStore(info) {
+  userStore.setUserInfo({
+    ...userStore.userInfo,
+    userId: info.userId,
+    studentNo: info.studentNo,
+    realName: info.realName,
+    gender: info.gender,
+    phone: info.phone,
+    avatar: info.avatar,
+    className: info.className
+  })
+}
+
+async function loadProfile() {
+  loading.value = true
+  try {
+    const data = await getStudentProfile()
+    profile.value = data || {}
+    fillForm()
+    syncUserStore(profile.value)
+  } catch (e) {
+    // 接口错误由请求拦截器统一提示
+  } finally {
+    loading.value = false
+  }
+}
+
+async function handleSave() {
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) {
+    return
+  }
+  const payload = {
+    realName: form.realName.trim(),
+    gender: form.gender,
+    phone: form.phone.trim(),
+    email: (form.email || '').trim()
+  }
+  saving.value = true
+  try {
+    await updateStudentProfile(payload)
+    profile.value = { ...profile.value, ...payload }
+    syncUserStore(profile.value)
+    ElMessage.success('个人资料已保存')
+  } catch (e) {
+    // 接口错误由请求拦截器统一提示
+  } finally {
+    saving.value = false
+  }
+}
+
+function handleReset() {
+  fillForm()
+  formRef.value?.clearValidate()
+  ElMessage.info('已重置为当前资料')
+}
+
+function handleAvatarUploaded(avatar) {
+  profile.value = { ...profile.value, avatar }
+  syncUserStore(profile.value)
+}
+
+function handlePhoneSuccess(phone) {
+  profile.value = { ...profile.value, phone }
+  form.phone = phone
+  syncUserStore(profile.value)
+}
+
+onMounted(loadProfile)
 </script>
 
 <template>
-  <div class="profile-page">
-    <section class="profile-card">
-      <div class="profile-cover">
-        <i class="iconfont icon-menu-user"></i>
-      </div>
-      <div class="profile-body">
-        <el-avatar :size="86" :src="userStore.userInfo.avatar || undefined" class="profile-avatar">
-          {{ userStore.avatarText }}
-        </el-avatar>
-        <h2>{{ form.realName }}</h2>
-        <p class="profile-no">学号：{{ form.studentNo }}</p>
-        <p class="profile-class">{{ form.className }}</p>
-        <el-button round class="profile-edit" @click="ElMessage.info('更换头像功能建设中')">
-          <i class="iconfont icon-edit"></i>
-          更换头像
-        </el-button>
-
-        <div class="achievements">
-          <div v-for="item in achievements" :key="item.label" class="achievement">
-            <span class="achievement-value">{{ item.value }}<em>{{ item.unit }}</em></span>
-            <span class="achievement-label">{{ item.label }}</span>
+  <div v-loading="loading" class="profile-page">
+    <section class="profile-hero">
+      <div class="hero-main">
+        <AvatarUpload
+          :src="userStore.avatarUrl"
+          :name="profile.realName || userStore.userInfo.realName"
+          :size="92"
+          :show-tip="false"
+          @uploaded="handleAvatarUploaded"
+        />
+        <div class="hero-info">
+          <h2>{{ profile.realName || userStore.userInfo.realName || '同学' }}</h2>
+          <div class="hero-meta">
+            <span class="hero-badge">学号 {{ profile.studentNo || '未设置' }}</span>
+            <span v-if="profile.username" class="hero-badge">账号 {{ profile.username }}</span>
           </div>
+          <p class="hero-school">
+            <i class="iconfont icon-courses"></i>
+            {{ schoolText }}
+          </p>
+        </div>
+      </div>
+
+      <div class="hero-stats">
+        <div v-for="item in achievements" :key="item.label" class="hero-stat">
+          <span class="hero-stat-value">{{ item.value }}<em>{{ item.unit }}</em></span>
+          <span class="hero-stat-label">{{ item.label }}</span>
         </div>
       </div>
     </section>
 
-    <div class="profile-main">
+    <div class="profile-grid">
       <section class="panel">
         <div class="panel-header">
           <h2>基本资料</h2>
           <span class="panel-tip">完善个人信息，方便老师联系你</span>
         </div>
-        <el-form :model="form" label-width="90px" class="profile-form">
+        <el-form ref="formRef" :model="form" :rules="rules" label-width="90px" class="profile-form">
           <el-row :gutter="20">
             <el-col :xs="24" :sm="12">
-              <el-form-item label="姓名">
-                <el-input v-model="form.realName" />
+              <el-form-item label="姓名" prop="realName">
+                <el-input v-model="form.realName" maxlength="50" placeholder="请输入姓名" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12">
-              <el-form-item label="学号">
-                <el-input v-model="form.studentNo" disabled />
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :sm="12">
-              <el-form-item label="性别">
+              <el-form-item label="性别" prop="gender">
                 <el-select v-model="form.gender" placeholder="请选择性别">
                   <el-option label="男" :value="1" />
                   <el-option label="女" :value="2" />
@@ -90,34 +196,57 @@ function handleBindPhone() {
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12">
-              <el-form-item label="手机号">
-                <el-input v-model="form.phone" />
+              <el-form-item label="手机号" prop="phone">
+                <el-input v-model="form.phone" maxlength="11" placeholder="请输入手机号" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12">
-              <el-form-item label="邮箱">
-                <el-input v-model="form.email" />
+              <el-form-item label="邮箱" prop="email">
+                <el-input v-model="form.email" maxlength="100" placeholder="请输入邮箱（选填）" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+
+          <div class="form-divider">
+            <span>学籍信息（由管理员维护）</span>
+          </div>
+
+          <el-row :gutter="20">
+            <el-col :xs="24" :sm="12">
+              <el-form-item label="学号">
+                <el-input :model-value="profile.studentNo || ''" disabled />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12">
               <el-form-item label="入学年份">
-                <el-input v-model="form.admissionYear" disabled />
+                <el-input :model-value="profile.admissionYear || ''" disabled />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12">
+              <el-form-item label="院系">
+                <el-input :model-value="profile.departmentName || ''" disabled />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12">
+              <el-form-item label="专业">
+                <el-input :model-value="profile.majorName || ''" disabled />
               </el-form-item>
             </el-col>
             <el-col :span="24">
               <el-form-item label="所在班级">
-                <el-input v-model="form.className" disabled />
+                <el-input :model-value="profile.className || ''" disabled />
               </el-form-item>
             </el-col>
           </el-row>
-          <el-form-item>
-            <el-button type="primary" round @click="handleSave">保存修改</el-button>
-            <el-button round @click="ElMessage.info('已重置为当前资料')">重置</el-button>
+
+          <el-form-item class="form-actions">
+            <el-button type="primary" round :loading="saving" @click="handleSave">保存修改</el-button>
+            <el-button round @click="handleReset">重置</el-button>
           </el-form-item>
         </el-form>
       </section>
 
-      <section class="panel">
+      <section class="panel security-panel">
         <div class="panel-header">
           <h2>账号与安全</h2>
         </div>
@@ -130,24 +259,29 @@ function handleBindPhone() {
                 <p class="security-desc">已设置，建议定期更换密码</p>
               </div>
             </div>
-            <el-button link type="primary" @click="handleChangePassword">修改</el-button>
+            <el-button link type="primary" @click="passwordVisible = true">修改</el-button>
           </div>
           <div class="security-item">
             <div class="security-info">
               <i class="iconfont icon-phone"></i>
               <div>
                 <p class="security-name">手机绑定</p>
-                <p class="security-desc">已绑定 {{ form.phone }}</p>
+                <p class="security-desc">{{ profile.phone ? `已绑定 ${profile.phone}` : '未绑定手机号' }}</p>
               </div>
             </div>
-            <el-button link type="primary" @click="handleBindPhone">更换</el-button>
+            <el-button link type="primary" @click="phoneVisible = true">
+              {{ profile.phone ? '更换' : '绑定' }}
+            </el-button>
           </div>
           <div class="security-item">
             <div class="security-info">
               <i class="iconfont icon-time"></i>
               <div>
-                <p class="security-name">最近登录</p>
-                <p class="security-desc">2026-11-28 08:30 · 校园网</p>
+                <p class="security-name">登录账号</p>
+                <p class="security-desc">
+                  {{ profile.username || '-' }}
+                  <template v-if="registerDate"> · 注册于 {{ registerDate }}</template>
+                </p>
               </div>
             </div>
             <span class="security-safe">安全</span>
@@ -155,120 +289,150 @@ function handleBindPhone() {
         </div>
       </section>
     </div>
+
+    <PasswordDialog v-model="passwordVisible" />
+    <PhoneDialog v-model="phoneVisible" :profile="profile" @success="handlePhoneSuccess" />
   </div>
 </template>
 
 <style scoped>
 .profile-page {
-  display: grid;
-  grid-template-columns: 320px 1fr;
-  gap: 20px;
-  align-items: start;
-}
-
-.profile-card {
-  overflow: hidden;
-  background: #ffffff;
-  border-radius: 18px;
-  box-shadow: 0 6px 18px rgba(31, 78, 153, 0.06);
-}
-
-.profile-cover {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 116px;
-  color: #ffffff;
-  background: linear-gradient(135deg, #4d8bff, #1f4e99);
-}
-
-.profile-cover .iconfont {
-  font-size: 44px;
-  opacity: 0.7;
-}
-
-.profile-body {
   display: flex;
   flex-direction: column;
+  gap: 20px;
+}
+
+/* 顶部个人信息横幅 */
+.profile-hero {
+  position: relative;
+  display: flex;
   align-items: center;
-  padding: 0 24px 26px;
-}
-
-.profile-avatar {
-  margin-top: -43px;
-  font-size: 30px;
-  font-weight: 600;
+  justify-content: space-between;
+  gap: 28px;
+  overflow: hidden;
+  padding: 28px 32px;
   color: #ffffff;
-  background: #2f6bff;
-  border: 4px solid #ffffff;
+  border-radius: 18px;
+  background: linear-gradient(120deg, #4f7cff 0%, #6a5cff 52%, #9b7bff 100%);
+  box-shadow: 0 12px 28px rgba(79, 124, 255, 0.22);
 }
 
-.profile-body h2 {
-  margin: 14px 0 6px;
-  font-size: 20px;
-  color: #24304a;
+.profile-hero::before {
+  content: '';
+  position: absolute;
+  top: -70px;
+  right: 18%;
+  width: 190px;
+  height: 190px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
 }
 
-.profile-no {
-  margin: 0 0 4px;
-  font-size: 13px;
-  color: #8a94a6;
+.profile-hero::after {
+  content: '';
+  position: absolute;
+  bottom: -80px;
+  left: -40px;
+  width: 180px;
+  height: 180px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 50%;
 }
 
-.profile-class {
+.hero-main {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-width: 0;
+}
+
+.hero-info {
+  min-width: 0;
+}
+
+.hero-info h2 {
+  margin: 0 0 10px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.hero-badge {
+  padding: 3px 10px;
+  font-size: 12px;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+}
+
+.hero-school {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
   font-size: 13px;
-  color: #8a94a6;
+  color: rgba(255, 255, 255, 0.84);
 }
 
-.profile-edit {
-  margin-top: 16px;
-}
-
-.profile-edit .iconfont {
-  margin-right: 4px;
+.hero-school .iconfont {
   font-size: 14px;
 }
 
-.achievements {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  width: 100%;
-  margin-top: 22px;
-  padding-top: 20px;
-  border-top: 1px solid #eef2f8;
+.hero-stats {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 12px;
 }
 
-.achievement {
+.hero-stat {
   display: flex;
   flex-direction: column;
   align-items: center;
+  min-width: 96px;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  backdrop-filter: blur(4px);
 }
 
-.achievement-value {
-  font-size: 18px;
+.hero-stat-value {
+  font-size: 20px;
   font-weight: 700;
-  color: #1f4e99;
+  line-height: 1.2;
 }
 
-.achievement-value em {
-  margin-left: 2px;
+.hero-stat-value em {
+  margin-left: 3px;
   font-size: 11px;
   font-style: normal;
   font-weight: 400;
-  color: #8a94a6;
+  color: rgba(255, 255, 255, 0.8);
 }
 
-.achievement-label {
+.hero-stat-label {
   margin-top: 4px;
   font-size: 12px;
-  color: #8a94a6;
+  color: rgba(255, 255, 255, 0.84);
 }
 
-.profile-main {
-  display: flex;
-  flex-direction: column;
+/* 下方双栏内容 */
+.profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
   gap: 20px;
+  align-items: start;
 }
 
 .panel {
@@ -296,8 +460,29 @@ function handleBindPhone() {
   color: #8a94a6;
 }
 
-.profile-form {
-  max-width: 720px;
+.form-divider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 4px 0 18px;
+  font-size: 12px;
+  color: #a0a8b8;
+}
+
+.form-divider::before,
+.form-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #eef2f8;
+}
+
+.form-divider span {
+  padding: 0 12px;
+}
+
+.form-actions {
+  margin-bottom: 0;
 }
 
 .security-list {
@@ -309,8 +494,8 @@ function handleBindPhone() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 16px 4px;
+  gap: 12px;
+  padding: 14px 2px;
   border-bottom: 1px dashed #eef2f8;
 }
 
@@ -321,13 +506,15 @@ function handleBindPhone() {
 .security-info {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+  min-width: 0;
 }
 
 .security-info .iconfont {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   width: 42px;
   height: 42px;
   font-size: 19px;
@@ -349,6 +536,7 @@ function handleBindPhone() {
 }
 
 .security-safe {
+  flex-shrink: 0;
   padding: 2px 10px;
   font-size: 12px;
   color: #12b886;
@@ -356,9 +544,26 @@ function handleBindPhone() {
   border-radius: 10px;
 }
 
-@media (max-width: 1000px) {
-  .profile-page {
+@media (max-width: 1080px) {
+  .profile-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .profile-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 22px;
+  }
+
+  .hero-stats {
+    width: 100%;
+  }
+
+  .hero-stat {
+    flex: 1;
+    min-width: 0;
   }
 }
 </style>

@@ -1,6 +1,8 @@
 package com.smart.campus.mapper;
 
 import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
 /**
  * @Description: 答题提交表（考试/课后习题通用）mapper
  * @author: FengYue
@@ -51,5 +53,15 @@ public interface PaperSubmitMapper<T, P> extends BaseMapper<T, P>{
 	 * 根据StudentIdAndCourseResourceId删除
 	*/
 	Integer deleteByStudentIdAndCourseResourceId(@Param("studentId")Long studentId, @Param("courseResourceId")String courseResourceId);
+
+	/**
+	 * 按学生ID与考试ID集合批量查询
+	*/
+	List<T> selectByStudentIdAndExamIds(@Param("studentId")Long studentId, @Param("examIds")List<String> examIds);
+
+	/**
+	 * 按提交ID集合批量查询
+	*/
+	List<T> selectBySubmitIds(@Param("submitIds")List<String> submitIds);
 
 }

@@ -50,6 +50,12 @@
 		<if test="query.majorId!=null">
 			and major_id= #{query.majorId}
 		</if>
+		<if test="query.majorIds != null and query.majorIds.size() > 0">
+			and major_id in
+			<foreach collection="query.majorIds" item="majorId" open="(" separator="," close=")">
+				#{majorId}
+			</foreach>
+		</if>
 		<if test="query.departmentId!=null">
 			and department_id= #{query.departmentId}
 		</if>

@@ -90,6 +90,11 @@ public class ExamInfoWebVO {
      */
     private String status;
 
+    /**
+     * 当前学生提交状态：null 未提交 / 1 已提交待批阅 / 2 批阅完成
+     */
+    private Integer submitStatus;
+
     public String getExamId() {
         return examId;
     }
@@ -208,5 +213,13 @@ public class ExamInfoWebVO {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public Integer getSubmitStatus() {
+        return submitStatus;
+    }
+
+    public void setSubmitStatus(Integer submitStatus) {
+        this.submitStatus = submitStatus;
     }
 }

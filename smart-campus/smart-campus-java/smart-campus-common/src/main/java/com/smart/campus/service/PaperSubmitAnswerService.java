@@ -2,6 +2,7 @@ package com.smart.campus.service;
 import com.smart.campus.entity.po.PaperSubmitAnswer;
 import com.smart.campus.entity.query.PaperSubmitAnswerQuery;
 import com.smart.campus.entity.vo.PaginationResultVo;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -70,5 +71,14 @@ public interface PaperSubmitAnswerService {
 	*/
 	Integer deleteBySubmitIdAndQuestionId(String submitId, String questionId);
 
+	/**
+	 * 根据SubmitId删除
+	*/
+	Integer deleteBySubmitId(String submitId);
+
+	/**
+	 * 批量批阅：一次性更新多条答题明细的得分、对错、评语与批阅人 / 时间
+	*/
+	Integer updateGradeBatch(List<PaperSubmitAnswer> list, Long graderId, Date gradeTime);
 
 }

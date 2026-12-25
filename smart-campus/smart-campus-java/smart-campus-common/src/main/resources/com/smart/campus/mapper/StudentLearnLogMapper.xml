@@ -427,4 +427,40 @@
 		</foreach>
 	</delete>
 
+			<!--按日期聚合学习时长（开始时间 >= startDate）-->
+	<select id="selectDailyDuration" resultType="java.util.Map">
+		select date_format(start_time, '%Y-%m-%d') as learnDate, sum(duration) as duration
+		from student_learn_log
+		where student_id = #{studentId}
+		  and start_time >= str_to_date(#{startDate}, '%Y-%m-%d')
+		group by date_format(start_time, '%Y-%m-%d')
+		order by learnDate
+	</select>
+
+			<!--按学习类型聚合学习时长-->
+	<select id="selectLearnTypeDuration" resultType="java.util.Map">
+		select learn_type as learnType, sum(duration) as duration
+		from student_learn_log
+		where student_id = #{studentId}
+		group by learn_type
+		order by learn_type
+	</select>
+
+			<!--查询有学习记录的日期集合-->
+	<select id="selectLearnDates" resultType="java.lang.String">
+		select distinct date_format(start_time, '%Y-%m-%d') as learnDate
+		from student_learn_log
+		where student_id = #{studentId}
+		order by learnDate desc
+	</select>
+
+			<!--按日期聚合全平台学习人次（开始时间 >= startDate）-->
+	<select id="selectDailyLearnCount" resultType="java.util.Map">
+		select date_format(start_time, '%Y-%m-%d') as learnDate, count(1) as total
+		from student_learn_log
+		where start_time &gt;= str_to_date(#{startDate}, '%Y-%m-%d')
+		group by date_format(start_time, '%Y-%m-%d')
+		order by learnDate
+	</select>
+
 </mapper>

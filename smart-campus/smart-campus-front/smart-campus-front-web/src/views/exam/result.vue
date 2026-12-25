@@ -20,9 +20,18 @@ const typeMeta = {
 
 // 提交状态：0作答中 1待批阅 2批阅完成
 const SUBMIT_STATUS_PENDING = 1
+const SUBMIT_STATUS_GRADED = 2
 
 const answers = computed(() => result.value?.answers || [])
 const pending = computed(() => result.value?.status === SUBMIT_STATUS_PENDING)
+const graded = computed(() => result.value?.status === SUBMIT_STATUS_GRADED)
+
+// 顶部提交状态：待批阅 / 批阅完成
+const statusTag = computed(() =>
+  graded.value
+    ? { type: 'success', text: '批阅完成' }
+    : { type: 'warning', text: '待批阅' }
+)
 
 // 大题序号：0 -> 一、1 -> 二、…
 const CHINESE_NUMBERS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
@@ -47,12 +56,7 @@ const answerGroups = computed(() => {
 })
 
 const scoreText = computed(() => formatScore(result.value?.score))
-const passText = computed(() => {
-  if (pending.value || result.value?.isPass == null) {
-    return '待批阅'
-  }
-  return result.value.isPass === 1 ? '及格' : '不及格'
-})
+const passText = computed(() => (result.value?.isPass === 1 ? '及格' : '不及格'))
 
 function formatScore(value) {
   if (value === undefined || value === null || value === '') {
@@ -71,10 +75,18 @@ function correctText(question) {
 }
 
 function answerState(question) {
-  if (question.gradeType === 2 && question.isCorrect == null) {
-    return 'pending'
+  // 人工批阅的简答题：未批阅为「待批阅」，批阅后为「已批阅」
+  if (question.questionType === 4 && question.gradeType === 2) {
+    return question.isCorrect == null ? 'pending' : 'graded'
   }
   return question.isCorrect === 1 ? 'correct' : 'wrong'
+}
+
+function answerScoreText(question) {
+  if (question.questionType === 4 && question.gradeType === 2 && question.isCorrect == null) {
+    return '-'
+  }
+  return formatScore(question.scoreObtained)
 }
 
 function goBack() {
@@ -99,8 +111,8 @@ onMounted(loadData)
   <div v-loading="loading" class="result-page">
     <template v-if="result">
       <div class="result-header">
-        <button class="back-btn" @click="goBack">
-          <i class="iconfont icon-back"></i>
+        <button class="back-btn" title="返回考试列表" @click="goBack">
+          <i class="iconfont icon-arrow-left"></i>
         </button>
         <div class="header-main">
           <h2>{{ result.examName }}</h2>
@@ -108,9 +120,19 @@ onMounted(loadData)
             提交时间：{{ result.submitTime || '-' }}
           </p>
         </div>
-        <el-tag :type="pending ? 'warning' : result.isPass === 1 ? 'success' : 'danger'" effect="light" round>
-          {{ passText }}
-        </el-tag>
+        <div class="header-tags">
+          <el-tag :type="statusTag.type" effect="light" round>
+            {{ statusTag.text }}
+          </el-tag>
+          <el-tag
+            v-if="graded && result.isPass != null"
+            :type="result.isPass === 1 ? 'success' : 'danger'"
+            effect="light"
+            round
+          >
+            {{ passText }}
+          </el-tag>
+        </div>
       </div>
 
       <section class="score-card">
@@ -163,11 +185,12 @@ onMounted(loadData)
             <span class="question-type">{{ typeMeta[question.questionType]?.text }}</span>
             <span class="answer-state">
               <template v-if="answerState(question) === 'pending'">待批阅</template>
+              <template v-else-if="answerState(question) === 'graded'">已批阅</template>
               <template v-else-if="answerState(question) === 'correct'">正确</template>
               <template v-else>错误</template>
             </span>
             <span class="question-score">
-              {{ formatScore(question.scoreObtained) }} / {{ formatScore(question.questionScore) }} 分
+              {{ answerScoreText(question) }} / {{ formatScore(question.questionScore) }} 分
             </span>
           </div>
           <p class="question-content">{{ question.questionContent }}</p>
@@ -254,6 +277,13 @@ onMounted(loadData)
 .header-main {
   flex: 1;
   min-width: 0;
+}
+
+.header-tags {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
 }
 
 .header-main h2 {
@@ -384,6 +414,10 @@ onMounted(loadData)
   border-left-color: #f59f00;
 }
 
+.answer-card.state-graded {
+  border-left-color: #2f6bff;
+}
+
 .answer-head {
   display: flex;
   align-items: center;
@@ -426,6 +460,11 @@ onMounted(loadData)
 .state-pending .answer-state {
   color: #b8860b;
   background: #fff5e0;
+}
+
+.state-graded .answer-state {
+  color: #2f6bff;
+  background: #eef4ff;
 }
 
 .question-score {

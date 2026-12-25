@@ -1,65 +1,238 @@
 <script setup>
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+
+import { getStudyAnalysis } from '@/api/analysis'
+import { getCourseCover, loadCourseInfoList } from '@/api/course'
+import { loadExamInfoList } from '@/api/exam'
+import { loadMessageList } from '@/api/message'
+import { loadStudyPlanList } from '@/api/plan'
+import { useMessageStore } from '@/stores/message'
 import { useUserStore } from '@/stores/user'
+import { getMessageMeta } from '@/utils/messageType'
+import { toDateString } from '@/utils/planDate'
 import homeBanner from '@/assets/1.jpg'
 
+const router = useRouter()
 const userStore = useUserStore()
+const messageStore = useMessageStore()
 
-const stats = [
-  { label: '在学课程', value: '4', unit: '门', icon: 'icon-courses', theme: 'blue' },
-  { label: '累计学习', value: '23.5', unit: '小时', icon: 'icon-time', theme: 'green' },
-  { label: '待参加考试', value: '2', unit: '场', icon: 'icon-menu-exam', theme: 'orange' },
-  { label: '未读消息', value: '5', unit: '条', icon: 'icon-menu-message', theme: 'red' }
-]
+const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
+const coverThemes = ['cover-blue', 'cover-green', 'cover-purple']
+const coverIcons = ['icon-chapter', 'icon-play-cover', 'icon-courses']
 
-const courses = [
-  {
-    id: 1,
-    name: '数据结构与算法',
-    teacher: '李老师',
-    cover: 'cover-blue',
-    icon: 'icon-chapter',
-    lesson: '第 5 章 · 树与二叉树',
-    progress: 75,
-    duration: '已学 8.5 小时'
-  },
-  {
-    id: 2,
-    name: '计算机网络',
-    teacher: '王老师',
-    cover: 'cover-green',
-    icon: 'icon-play-cover',
-    lesson: '第 3 章 · 传输层协议',
-    progress: 46,
-    duration: '已学 5.2 小时'
-  },
-  {
-    id: 3,
-    name: '数据库系统原理',
-    teacher: '赵老师',
-    cover: 'cover-purple',
-    icon: 'icon-courses',
-    lesson: '第 2 章 · 关系模型',
-    progress: 20,
-    duration: '已学 2.1 小时'
+const loading = ref(false)
+const analysis = ref(null)
+const allCourses = ref([])
+const exams = ref([])
+const notices = ref([])
+const todayPlans = ref([])
+const today = toDateString()
+const todayWeekday = WEEKDAYS[new Date().getDay()]
+
+// 课程封面二进制流 -> blob URL 缓存
+const coverMap = reactive({})
+let coverToken = 0
+
+const continuousDays = computed(() => Number(analysis.value?.continuousDays || 0))
+
+const stats = computed(() => {
+  const data = analysis.value || {}
+  const studyingCount = data.studyingCourseCount
+    ?? allCourses.value.filter((item) => item.progress > 0 && item.progress < 100).length
+  const pendingExamCount = exams.value.filter((item) => item.status === 'pending').length
+  return [
+    { label: '在学课程', value: studyingCount, unit: '门', icon: 'icon-courses', theme: 'blue' },
+    { label: '累计学习', value: Number(data.totalLearnHours || 0).toFixed(1), unit: '小时', icon: 'icon-time', theme: 'green' },
+    { label: '待参加考试', value: pendingExamCount, unit: '场', icon: 'icon-menu-exam', theme: 'orange' },
+    { label: '未读消息', value: messageStore.unreadCount, unit: '条', icon: 'icon-menu-message', theme: 'red' }
+  ]
+})
+
+// 继续学习：有学习记录（进度>0 且未完成）的课程按最近学习时间倒序，最多展示 3 门
+const courses = computed(() => {
+  const progressMap = new Map(
+    (analysis.value?.courseProgressList || []).map((item) => [item.courseId, item])
+  )
+  return allCourses.value
+    .filter((course) => course.progress > 0 && course.progress < 100)
+    .map((course) => ({ ...course, lastStudyTime: progressMap.get(course.courseId)?.lastStudyTime || '' }))
+    .sort((a, b) => String(b.lastStudyTime).localeCompare(String(a.lastStudyTime)))
+    .slice(0, 3)
+    .map((course, index) => ({
+      ...course,
+      cover: coverThemes[index % coverThemes.length],
+      icon: coverIcons[index % coverIcons.length],
+      lesson: course.chapterCount || course.lessonCount
+        ? `共 ${course.chapterCount || 0} 章 · ${course.lessonCount || 0} 课时`
+        : '暂无章节信息',
+      duration: `已学 ${Number(course.learnHours || 0).toFixed(1)} 小时`
+    }))
+})
+
+function planTitle(plan) {
+  return plan.chapterName || '课程整体学习'
+}
+
+// 解析后端 "yyyy-MM-dd HH:mm:ss" 字符串，避免时区转换偏差
+function parseDateTime(value) {
+  if (!value) {
+    return null
   }
-]
+  const [datePart, timePart = ''] = String(value).split(' ')
+  const [year, month, day] = datePart.split('-').map(Number)
+  const [hour, minute] = timePart.split(':').map(Number)
+  if ([year, month, day].some((item) => Number.isNaN(item))) {
+    return null
+  }
+  return { year, month, day, hour: hour || 0, minute: minute || 0 }
+}
 
-const notices = [
-  { title: '关于期中考试安排的通知', time: '今天 09:30', tag: '教务' },
-  { title: '《数据结构》第五章作业已发布', time: '昨天 16:20', tag: '课程' },
-  { title: '在线考试系统维护公告', time: '11-25', tag: '系统' },
-  { title: '图书馆自习室预约开放', time: '11-24', tag: '校园' }
-]
+function pad(value) {
+  return String(value).padStart(2, '0')
+}
 
-const todayPlans = [
-  { name: '学习《数据结构》第 5 章', time: '19:00 - 20:30', done: true },
-  { name: '完成计算机网络课后作业', time: '20:30 - 21:30', done: false },
-  { name: '复习数据库关系模型', time: '21:30 - 22:00', done: false }
-]
+// 消息时间展示：今天 / 昨天 显示时分，更早显示月日
+function formatMessageTime(value) {
+  const dt = parseDateTime(value)
+  if (!dt) {
+    return ''
+  }
+  const dateStr = `${dt.year}-${pad(dt.month)}-${pad(dt.day)}`
+  const timeStr = `${pad(dt.hour)}:${pad(dt.minute)}`
+  const now = new Date()
+  const todayStr = toDateString(now)
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
+  const yesterdayStr = toDateString(yesterday)
+  if (dateStr === todayStr) {
+    return `今天 ${timeStr}`
+  }
+  if (dateStr === yesterdayStr) {
+    return `昨天 ${timeStr}`
+  }
+  return `${pad(dt.month)}-${pad(dt.day)}`
+}
+
+async function loadAnalysis() {
+  try {
+    analysis.value = await getStudyAnalysis()
+  } catch (e) {
+    analysis.value = null
+  }
+}
+
+async function loadCourses() {
+  try {
+    const data = await loadCourseInfoList()
+    allCourses.value = Array.isArray(data) ? data : []
+  } catch (e) {
+    allCourses.value = []
+  }
+}
+
+async function loadExams() {
+  try {
+    const data = await loadExamInfoList()
+    exams.value = Array.isArray(data) ? data : []
+  } catch (e) {
+    exams.value = []
+  }
+}
+
+async function loadNotices() {
+  try {
+    const data = await loadMessageList({ pageNo: 1, pageSize: 4 })
+    notices.value = data.list.map((item) => ({
+      id: item.id,
+      title: item.title,
+      tag: getMessageMeta(item.messageType).label,
+      time: formatMessageTime(item.createTime)
+    }))
+  } catch (e) {
+    notices.value = []
+  }
+}
+
+async function loadTodayPlans() {
+  try {
+    const data = await loadStudyPlanList()
+    const list = Array.isArray(data) ? data : []
+    todayPlans.value = list
+      .filter((plan) => plan.planDate === today)
+      .sort((a, b) => a.startTime.localeCompare(b.startTime))
+  } catch (e) {
+    todayPlans.value = []
+  }
+}
+
+async function loadCovers() {
+  coverToken += 1
+  const token = coverToken
+  await Promise.all(courses.value.map(async (course) => {
+    if (!course.coverResourceId) {
+      return
+    }
+    try {
+      const response = await getCourseCover(course.coverResourceId)
+      if (token !== coverToken) {
+        return
+      }
+      const contentType = response.headers?.['content-type'] || ''
+      if (!contentType.startsWith('image/')) {
+        return
+      }
+      const url = URL.createObjectURL(response.data)
+      revokeCover(course.courseId)
+      coverMap[course.courseId] = url
+    } catch (e) {
+      // 封面加载失败时保留渐变占位
+    }
+  }))
+}
+
+function revokeCover(courseId) {
+  const url = coverMap[courseId]
+  if (url) {
+    URL.revokeObjectURL(url)
+    delete coverMap[courseId]
+  }
+}
+
+async function loadPage() {
+  loading.value = true
+  try {
+    await Promise.all([
+      loadAnalysis(),
+      loadCourses(),
+      loadExams(),
+      loadNotices(),
+      loadTodayPlans(),
+      messageStore.refreshUnreadCount()
+    ])
+    await loadCovers()
+  } finally {
+    loading.value = false
+  }
+}
+
+function goCourse(courseId) {
+  router.push(`/courses/${courseId}`)
+}
+
+function goMessages() {
+  router.push('/messages')
+}
+
+onMounted(loadPage)
+
+onBeforeUnmount(() => {
+  coverToken += 1
+  Object.keys(coverMap).forEach(revokeCover)
+})
 </script>
 
 <template>
-  <div class="home-page">
+  <div v-loading="loading" class="home-page">
     <section class="hero">
       <img class="hero-image" :src="homeBanner" alt="在线学习" />
       <div class="hero-mask"></div>
@@ -67,11 +240,16 @@ const todayPlans = [
         <p class="hero-greeting">欢迎回来</p>
         <h1>{{ userStore.userInfo.realName || '同学' }}，今天也要加油学习哦</h1>
         <p class="hero-desc">
-          {{ userStore.userInfo.className || '智慧校园' }} · 已连续学习 6 天，继续保持
+          <template v-if="continuousDays > 0">
+            {{ userStore.userInfo.className || '智慧校园' }} · 已连续学习 {{ continuousDays }} 天，继续保持
+          </template>
+          <template v-else>
+            {{ userStore.userInfo.className || '智慧校园' }} · 开启今天的学习之旅
+          </template>
         </p>
         <div class="hero-tags">
-          <span><i class="iconfont icon-calendar"></i> 2026-11-28 星期六</span>
-          <span><i class="iconfont icon-medal"></i> 学习达人 Lv.3</span>
+          <span><i class="iconfont icon-calendar"></i> {{ today }} {{ todayWeekday }}</span>
+          <span><i class="iconfont icon-medal"></i> 连续学习 {{ continuousDays }} 天</span>
         </div>
       </div>
     </section>
@@ -94,15 +272,21 @@ const todayPlans = [
           <h2>继续学习</h2>
           <router-link to="/courses" class="panel-more">全部课程 <i class="iconfont icon-arrow-right"></i></router-link>
         </div>
-        <div class="course-list">
-          <article v-for="course in courses" :key="course.id" class="course-item">
+        <div v-if="courses.length" class="course-list">
+          <article v-for="course in courses" :key="course.courseId" class="course-item">
             <div class="course-cover" :class="course.cover">
-              <i class="iconfont" :class="course.icon"></i>
+              <img
+                v-if="coverMap[course.courseId]"
+                class="course-cover-image"
+                :src="coverMap[course.courseId]"
+                :alt="course.courseName"
+              />
+              <i v-else class="iconfont" :class="course.icon"></i>
             </div>
             <div class="course-main">
               <div class="course-top">
-                <h3>{{ course.name }}</h3>
-                <span class="course-teacher">{{ course.teacher }}</span>
+                <h3>{{ course.courseName }}</h3>
+                <span class="course-teacher">{{ course.teacherName }}</span>
               </div>
               <p class="course-lesson">{{ course.lesson }}</p>
               <el-progress :percentage="course.progress" :stroke-width="8" />
@@ -111,9 +295,10 @@ const todayPlans = [
                 <span>进度 {{ course.progress }}%</span>
               </div>
             </div>
-            <el-button type="primary" round class="course-btn">继续学习</el-button>
+            <el-button type="primary" round class="course-btn" @click="goCourse(course.courseId)">继续学习</el-button>
           </article>
         </div>
+        <p v-else class="course-empty">暂无正在学习的课程，去课程列表看看吧</p>
       </section>
 
       <div class="side-column">
@@ -122,13 +307,14 @@ const todayPlans = [
             <h2>最新公告</h2>
             <router-link to="/messages" class="panel-more">更多</router-link>
           </div>
-          <ul class="notice-list">
-            <li v-for="notice in notices" :key="notice.title">
+          <ul v-if="notices.length" class="notice-list">
+            <li v-for="notice in notices" :key="notice.id" class="notice-item" @click="goMessages">
               <span class="notice-tag">{{ notice.tag }}</span>
               <span class="notice-title">{{ notice.title }}</span>
               <span class="notice-time">{{ notice.time }}</span>
             </li>
           </ul>
+          <p v-else class="notice-empty">暂无公告消息</p>
         </section>
 
         <section class="panel">
@@ -136,15 +322,20 @@ const todayPlans = [
             <h2>今日学习计划</h2>
             <router-link to="/plan" class="panel-more">全部计划</router-link>
           </div>
-          <ul class="plan-list">
-            <li v-for="plan in todayPlans" :key="plan.name" :class="{ 'is-done': plan.done }">
-              <i class="iconfont" :class="plan.done ? 'icon-completed' : 'icon-pending'"></i>
+          <ul v-if="todayPlans.length" class="plan-list">
+            <li
+              v-for="plan in todayPlans"
+              :key="plan.planId"
+              :class="{ 'is-done': plan.completed === 1 }"
+            >
+              <i class="iconfont" :class="plan.completed === 1 ? 'icon-completed' : 'icon-pending'"></i>
               <div class="plan-info">
-                <p class="plan-name">{{ plan.name }}</p>
-                <p class="plan-time">{{ plan.time }}</p>
+                <p class="plan-name">{{ planTitle(plan) }}</p>
+                <p class="plan-time">{{ plan.courseName }} · {{ plan.startTime }} - {{ plan.endTime }}</p>
               </div>
             </li>
           </ul>
+          <p v-else class="plan-empty">今日暂无学习计划</p>
         </section>
       </div>
     </div>
@@ -387,6 +578,22 @@ const todayPlans = [
   font-size: 30px;
 }
 
+.course-cover-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.course-empty,
+.notice-empty {
+  margin: 0;
+  padding: 40px 0;
+  font-size: 13px;
+  text-align: center;
+  color: #a0a8b8;
+}
+
 .cover-blue {
   background: linear-gradient(135deg, #4d8bff, #1f4e99);
 }
@@ -464,6 +671,14 @@ const todayPlans = [
   border-bottom: none;
 }
 
+.notice-list li.notice-item {
+  cursor: pointer;
+}
+
+.notice-list li.notice-item:hover .notice-title {
+  color: #2f6bff;
+}
+
 .notice-tag {
   flex-shrink: 0;
   padding: 2px 8px;
@@ -519,6 +734,14 @@ const todayPlans = [
 .plan-time {
   margin: 0;
   font-size: 12px;
+  color: #a0a8b8;
+}
+
+.plan-empty {
+  margin: 0;
+  padding: 18px 0;
+  font-size: 13px;
+  text-align: center;
   color: #a0a8b8;
 }
 

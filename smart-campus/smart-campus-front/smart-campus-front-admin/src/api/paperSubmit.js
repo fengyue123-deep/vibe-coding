@@ -35,3 +35,12 @@ export function gradeAnswer(data) {
     data
   })
 }
+
+// 一键批阅：一次性提交同一份答卷的多道简答题批阅结果
+export function gradePaperSubmitBatch(data) {
+  return request({
+    url: '/paperSubmit/gradeBatch',
+    method: 'post',
+    data
+  })
+}

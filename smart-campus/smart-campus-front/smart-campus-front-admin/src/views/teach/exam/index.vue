@@ -1,13 +1,11 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 import BaseDataTable from '@/components/BaseDataTable.vue'
 import ExamFormDialog from './ExamFormDialog.vue'
+import ExamGradeDialog from './grade/ExamGradeDialog.vue'
 import { loadExamList, deleteExam, updateExamStatus, loadExamFormOptions } from '@/api/exam'
-
-const router = useRouter()
 
 // ---------- 搜索条件 ----------
 const searchForm = reactive({
@@ -34,7 +32,7 @@ const columns = [
   { prop: 'duration', label: '时长', minWidth: 84, align: 'center', slot: 'duration' },
   { prop: 'passScore', label: '及格分', minWidth: 80, align: 'center', slot: 'passScore' },
   { prop: 'status', label: '状态', minWidth: 90, align: 'center', slot: 'status' },
-  { prop: 'operation', label: '操作', width: 150, align: 'center', slot: 'operation', fixed: 'right' }
+  { prop: 'operation', label: '操作', width: 190, align: 'center', slot: 'operation', fixed: 'right' }
 ]
 
 // 分值展示：去掉无意义的小数位（5.00 -> 5，2.50 -> 2.5）
@@ -138,11 +136,17 @@ function handleDialogSuccess() {
   loadList()
 }
 
-// 从详情弹窗进入考试批阅
+// 考试批阅弹窗
+const gradeVisible = ref(false)
+const gradeExamId = ref('')
+const gradeExamName = ref('')
+
 function handleGrade(exam) {
   if (!exam?.examId) return
   dialogVisible.value = false
-  router.push(`/teach-business/exam/grade/${exam.examId}`)
+  gradeExamId.value = exam.examId
+  gradeExamName.value = exam.examName || ''
+  gradeVisible.value = true
 }
 
 onMounted(() => {
@@ -347,6 +351,7 @@ onMounted(() => {
           </template>
           <template #operation="{ row }">
             <div class="operation-cell">
+              <el-button link type="primary" @click="handleGrade(row)">批阅</el-button>
               <el-button link type="primary" @click="handleView(row)">查看</el-button>
               <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
               <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
@@ -363,6 +368,13 @@ onMounted(() => {
       :row="currentRow"
       @success="handleDialogSuccess"
       @grade="handleGrade"
+    />
+
+    <!-- 考试批阅弹窗 -->
+    <ExamGradeDialog
+      v-model="gradeVisible"
+      :exam-id="gradeExamId"
+      :exam-name="gradeExamName"
     />
   </div>
 </template>

@@ -19,11 +19,7 @@ const typeMeta = {
   4: { text: '简答题' }
 }
 
-// 提交状态：0作答中 1待批阅 2批阅完成
-const SUBMIT_STATUS_PENDING = 1
-
 const answers = computed(() => result.value?.answers || [])
-const pending = computed(() => result.value?.status === SUBMIT_STATUS_PENDING)
 
 // 大题序号：0 -> 一、1 -> 二、…
 const CHINESE_NUMBERS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
@@ -48,26 +44,14 @@ const answerGroups = computed(() => {
 })
 
 const scoreText = computed(() => formatScore(result.value?.score))
-// 课后习题常不设及格线：无及格分时展示「已完成」，而非及格 / 不及格
-const hasPassScore = computed(() => Number(result.value?.passScore || 0) > 0)
-const passText = computed(() => {
-  if (pending.value || result.value?.isPass == null) {
-    return '待批阅'
-  }
-  if (!hasPassScore.value) {
-    return '已完成'
-  }
-  return result.value.isPass === 1 ? '及格' : '不及格'
-})
-const passTagType = computed(() => {
-  if (pending.value) {
-    return 'warning'
-  }
-  if (!hasPassScore.value) {
-    return 'success'
-  }
-  return result.value?.isPass === 1 ? 'success' : 'danger'
-})
+
+// 提交状态：1 待批阅 / 2 批阅完成
+const graded = computed(() => result.value?.status === 2)
+const statusTag = computed(() =>
+  graded.value
+    ? { type: 'success', text: '批阅完成' }
+    : { type: 'warning', text: '待批阅' }
+)
 
 function formatScore(value) {
   if (value === undefined || value === null || value === '') {
@@ -85,14 +69,26 @@ function correctText(question) {
 }
 
 function answerState(question) {
-  if (question.gradeType === 2 && question.isCorrect == null) {
-    return 'pending'
+  // 人工批阅的简答题：未批阅为「待批阅」，批阅后为「已批阅」
+  if (question.questionType === 4 && question.gradeType === 2) {
+    return question.isCorrect == null ? 'pending' : 'graded'
   }
   return question.isCorrect === 1 ? 'correct' : 'wrong'
 }
 
+function answerScoreText(question) {
+  if (question.questionType === 4 && question.gradeType === 2 && question.isCorrect == null) {
+    return '-'
+  }
+  return formatScore(question.scoreObtained)
+}
+
 function goBack() {
   router.replace(`/courses/${courseId}`)
+}
+
+function handleRedo() {
+  router.push(`/courses/${courseId}/homework/${courseResourceId}?redo=1`)
 }
 
 async function loadData() {
@@ -122,8 +118,8 @@ onMounted(loadData)
             提交时间：{{ result.submitTime || '-' }}
           </p>
         </div>
-        <el-tag :type="passTagType" effect="light" round>
-          {{ passText }}
+        <el-tag :type="statusTag.type" effect="light" round>
+          {{ statusTag.text }}
         </el-tag>
       </div>
 
@@ -131,10 +127,6 @@ onMounted(loadData)
         <div class="score-main">
           <p class="score-value">{{ scoreText }}</p>
           <p class="score-label">最终得分 / {{ formatScore(result.totalScore) }} 分</p>
-          <p v-if="pending" class="score-tip">
-            <i class="iconfont icon-time"></i>
-            简答题批阅中，成绩以最终批阅结果为准
-          </p>
         </div>
         <div class="score-meta">
           <div class="meta-item">
@@ -150,8 +142,8 @@ onMounted(loadData)
             <span class="meta-label">客观题 对 / 错</span>
           </div>
           <div class="meta-item">
-            <span class="meta-value">{{ result.subjectivePending ?? 0 }}</span>
-            <span class="meta-label">未批阅简答题</span>
+            <span class="meta-value">{{ result.subjectiveTotal ?? 0 }}</span>
+            <span class="meta-label">简答题</span>
           </div>
         </div>
       </section>
@@ -177,11 +169,12 @@ onMounted(loadData)
             <span class="question-type">{{ typeMeta[question.questionType]?.text }}</span>
             <span class="answer-state">
               <template v-if="answerState(question) === 'pending'">待批阅</template>
+              <template v-else-if="answerState(question) === 'graded'">已批阅</template>
               <template v-else-if="answerState(question) === 'correct'">正确</template>
               <template v-else>错误</template>
             </span>
             <span class="question-score">
-              {{ formatScore(question.scoreObtained) }} / {{ formatScore(question.questionScore) }} 分
+              {{ answerScoreText(question) }} / {{ formatScore(question.questionScore) }} 分
             </span>
           </div>
           <p class="question-content">{{ question.questionContent }}</p>
@@ -228,7 +221,16 @@ onMounted(loadData)
       </section>
 
       <div class="result-footer">
-        <el-button type="primary" size="large" round @click="goBack">返回课程学习</el-button>
+        <el-button size="large" round @click="goBack">返回课程学习</el-button>
+        <el-button
+          v-if="!graded"
+          type="primary"
+          size="large"
+          round
+          @click="handleRedo"
+        >
+          再练一次
+        </el-button>
       </div>
     </template>
   </div>
@@ -394,8 +396,16 @@ onMounted(loadData)
   border-left-color: #f03e3e;
 }
 
+.answer-card.state-answered {
+  border-left-color: #2f6bff;
+}
+
 .answer-card.state-pending {
   border-left-color: #f59f00;
+}
+
+.answer-card.state-graded {
+  border-left-color: #2f6bff;
 }
 
 .answer-head {
@@ -437,9 +447,19 @@ onMounted(loadData)
   background: #ffe8e8;
 }
 
+.state-answered .answer-state {
+  color: #2f6bff;
+  background: #eef4ff;
+}
+
 .state-pending .answer-state {
   color: #b8860b;
-  background: #fff5e0;
+  background: #fff4d6;
+}
+
+.state-graded .answer-state {
+  color: #2f6bff;
+  background: #eef4ff;
 }
 
 .question-score {
@@ -552,6 +572,7 @@ onMounted(loadData)
 .result-footer {
   display: flex;
   justify-content: center;
+  gap: 16px;
 }
 
 @media (max-width: 760px) {

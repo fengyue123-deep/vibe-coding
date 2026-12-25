@@ -1,43 +1,174 @@
 <script setup>
-const stats = [
-  { label: '累计学习时长', value: '23.5', unit: '小时', icon: 'icon-time', theme: 'blue' },
-  { label: '平均考试成绩', value: '87', unit: '分', icon: 'icon-medal', theme: 'green' },
-  { label: '已完成课程', value: '2', unit: '门', icon: 'icon-completed', theme: 'purple' },
-  { label: '连续学习天数', value: '6', unit: '天', icon: 'icon-analysis', theme: 'orange' }
-]
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
-const weekData = [
-  { day: '周一', hours: 1.5, height: 30 },
-  { day: '周二', hours: 2.8, height: 56 },
-  { day: '周三', hours: 1.2, height: 24 },
-  { day: '周四', hours: 3.6, height: 72 },
-  { day: '周五', hours: 2.1, height: 42 },
-  { day: '周六', hours: 4.5, height: 90 },
-  { day: '周日', hours: 3.0, height: 60 }
-]
+import { getStudyAnalysis } from '@/api/analysis'
 
-const courseProgress = [
-  { name: '数据结构与算法', percent: 75, color: '#2f6bff' },
-  { name: '计算机网络', percent: 46, color: '#12b886' },
-  { name: '数据库系统原理', percent: 20, color: '#9775fa' },
-  { name: '人工智能导论', percent: 5, color: '#f59f00' }
-]
+const router = useRouter()
 
-const examScores = [
-  { name: '操作系统 · 期末', score: 92 },
-  { name: '软件工程 · 随堂', score: 88 },
-  { name: '计算机网络 · 单元', score: 85 }
-]
+const loading = ref(false)
+const analysis = ref(null)
 
-const preferences = [
-  { name: '视频学习', percent: 62, color: '#2f6bff' },
-  { name: '文档阅读', percent: 23, color: '#12b886' },
-  { name: '在线练习', percent: 15, color: '#f59f00' }
-]
+const learnTypeThemes = {
+  1: { color: '#2f6bff', theme: 'blue' },
+  2: { color: '#12b886', theme: 'green' },
+  3: { color: '#f59f00', theme: 'orange' },
+  4: { color: '#9775fa', theme: 'purple' }
+}
+const courseColors = ['#2f6bff', '#12b886', '#9775fa', '#f59f00', '#22b8cf', '#e64980']
+
+function formatHours(value) {
+  return Number(value || 0).toFixed(1)
+}
+
+function formatDate(dateStr) {
+  return dateStr ? String(dateStr).slice(0, 10) : '暂无'
+}
+
+function formatScore(value) {
+  const num = Number(value || 0)
+  return Number.isInteger(num) ? String(num) : num.toFixed(1)
+}
+
+// 柱状图标签：学习时长不足 1 小时时用秒 / 分钟展示，避免小数位全部显示 0
+function formatDurationShort(seconds) {
+  const value = Number(seconds || 0)
+  if (value <= 0) {
+    return '0'
+  }
+  if (value < 60) {
+    return `${value}秒`
+  }
+  if (value < 3600) {
+    return `${Math.floor(value / 60)}分`
+  }
+  return `${(value / 3600).toFixed(1)}h`
+}
+
+const hasExamScore = computed(() => (analysis.value?.examScoreList || []).length > 0)
+
+const stats = computed(() => {
+  const data = analysis.value || {}
+  return [
+    {
+      label: '累计学习时长',
+      value: formatHours(data.totalLearnHours),
+      unit: '小时',
+      icon: 'icon-time',
+      theme: 'blue'
+    },
+    {
+      label: '平均考试成绩',
+      value: hasExamScore.value ? formatScore(data.avgExamScore) : '--',
+      unit: '分',
+      icon: 'icon-medal',
+      theme: 'green'
+    },
+    {
+      label: '已完成课程',
+      value: data.completedCourseCount ?? 0,
+      unit: '门',
+      icon: 'icon-completed',
+      theme: 'purple'
+    },
+    {
+      label: '连续学习天数',
+      value: data.continuousDays ?? 0,
+      unit: '天',
+      icon: 'icon-analysis',
+      theme: 'orange'
+    }
+  ]
+})
+
+// 近 7 天学习时长柱状图：按当日最大学习秒数归一化高度
+const weekData = computed(() => {
+  const list = analysis.value?.weekLearnList || []
+  const maxSeconds = Math.max(...list.map((item) => Number(item.learnSeconds || 0)), 1)
+  return list.map((item) => {
+    const seconds = Number(item.learnSeconds || 0)
+    return {
+      date: item.date,
+      day: item.weekday,
+      value: formatDurationShort(seconds),
+      height: seconds > 0 ? Math.max(6, Math.round((seconds / maxSeconds) * 100)) : 0
+    }
+  })
+})
+
+const courseProgress = computed(() =>
+  (analysis.value?.courseProgressList || []).map((item, index) => ({
+    ...item,
+    color: courseColors[index % courseColors.length],
+    startText: item.startTime ? formatDate(item.startTime) : '尚未开始'
+  }))
+)
+
+const examScores = computed(() =>
+  (analysis.value?.examScoreList || []).map((item) => {
+    const total = Number(item.totalScore || 0)
+    const score = Number(item.score || 0)
+    return {
+      ...item,
+      percent: total > 0 ? Math.max(0, Math.min(100, Math.round((score * 100) / total))) : 0
+    }
+  })
+)
+
+const preferences = computed(() =>
+  (analysis.value?.learnTypeList || []).map((item) => {
+    const meta = learnTypeThemes[item.learnType] || learnTypeThemes[4]
+    return { ...item, color: meta.color }
+  })
+)
+
+const preferenceTip = computed(() => {
+  const list = preferences.value
+  if (!list.length) {
+    return '开始学习后即可查看你的学习偏好分布'
+  }
+  const top = [...list].sort((a, b) => b.learnSeconds - a.learnSeconds)[0]
+  if (top.learnType === 1) {
+    return `你更偏好${top.typeName}，建议搭配文档与练习巩固知识`
+  }
+  return `你更偏好${top.typeName}，保持多种学习方式结合效果更好`
+})
+
+function goCourse(course) {
+  router.push(`/courses/${course.courseId}`)
+}
+
+async function fetchAnalysis() {
+  loading.value = true
+  try {
+    analysis.value = await getStudyAnalysis()
+  } catch (e) {
+    analysis.value = null
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(fetchAnalysis)
 </script>
 
 <template>
-  <div class="analysis-page">
+  <div v-loading="loading" class="analysis-page">
+    <section v-if="analysis" class="study-meta">
+      <div class="meta-item">
+        <i class="iconfont icon-calendar"></i>
+        <span>首次开始学习：{{ formatDate(analysis.firstStudyTime) }}</span>
+      </div>
+      <div class="meta-item">
+        <i class="iconfont icon-time"></i>
+        <span>最近学习：{{ formatDate(analysis.lastStudyTime) }}</span>
+      </div>
+      <div class="meta-item">
+        <i class="iconfont icon-courses"></i>
+        <span>累计学习 {{ analysis.totalStudyDays ?? 0 }} 天 · 在学 {{ analysis.studyingCourseCount ?? 0 }} 门</span>
+      </div>
+    </section>
+
     <section class="stats">
       <div v-for="item in stats" :key="item.label" class="stat-card">
         <div class="stat-icon" :class="`theme-${item.theme}`">
@@ -54,17 +185,18 @@ const preferences = [
       <section class="panel">
         <div class="panel-header">
           <h2>近 7 天学习时长</h2>
-          <span class="panel-tip">共 18.7 小时</span>
+          <span class="panel-tip">共 {{ formatHours(analysis?.recentWeekLearnHours) }} 小时</span>
         </div>
-        <div class="bar-chart">
-          <div v-for="item in weekData" :key="item.day" class="bar-item">
-            <span class="bar-value">{{ item.hours }}h</span>
+        <div v-if="weekData.length" class="bar-chart">
+          <div v-for="(item, index) in weekData" :key="item.date" class="bar-item">
+            <span class="bar-value">{{ item.value }}</span>
             <div class="bar-track">
-              <div class="bar-fill" :style="{ height: item.height + '%' }"></div>
+              <div class="bar-fill" :class="{ 'is-highlight': index === 5 }" :style="{ height: item.height + '%' }"></div>
             </div>
             <span class="bar-day">{{ item.day }}</span>
           </div>
         </div>
+        <el-empty v-else description="暂无学习时长数据" :image-size="70" />
       </section>
 
       <section class="panel">
@@ -72,20 +204,30 @@ const preferences = [
           <h2>课程学习进度</h2>
           <router-link to="/courses" class="panel-more">查看课程</router-link>
         </div>
-        <div class="progress-list">
-          <div v-for="course in courseProgress" :key="course.name" class="progress-item">
+        <div v-if="courseProgress.length" class="progress-list">
+          <div
+            v-for="course in courseProgress"
+            :key="course.courseId"
+            class="progress-item"
+            @click="goCourse(course)"
+          >
             <div class="progress-head">
-              <span class="progress-name">{{ course.name }}</span>
-              <span class="progress-percent">{{ course.percent }}%</span>
+              <span class="progress-name">{{ course.courseName }}</span>
+              <span class="progress-percent">{{ course.progress }}%</span>
             </div>
             <el-progress
-              :percentage="course.percent"
+              :percentage="course.progress"
               :stroke-width="10"
               :show-text="false"
               :color="course.color"
             />
+            <div class="progress-sub">
+              <span>开始于 {{ course.startText }}</span>
+              <span>已学 {{ formatHours(course.learnHours) }} 小时</span>
+            </div>
           </div>
         </div>
+        <el-empty v-else description="暂无课程学习数据" :image-size="70" />
       </section>
 
       <section class="panel">
@@ -93,21 +235,24 @@ const preferences = [
           <h2>考试成绩</h2>
           <router-link to="/exams" class="panel-more">查看考试</router-link>
         </div>
-        <div class="score-list">
-          <div v-for="item in examScores" :key="item.name" class="score-item">
-            <div class="score-info">
-              <span class="score-name">{{ item.name }}</span>
-              <span class="score-num">{{ item.score }}<em>分</em></span>
-            </div>
-            <div class="score-track">
-              <div class="score-fill" :style="{ width: item.score + '%' }"></div>
+        <template v-if="examScores.length">
+          <div class="score-list">
+            <div v-for="item in examScores" :key="item.examId" class="score-item">
+              <div class="score-info">
+                <span class="score-name">{{ item.examName }}</span>
+                <span class="score-num">{{ formatScore(item.score) }}<em>分</em></span>
+              </div>
+              <div class="score-track">
+                <div class="score-fill" :style="{ width: item.percent + '%' }"></div>
+              </div>
             </div>
           </div>
-        </div>
-        <div class="score-summary">
-          <i class="iconfont icon-medal"></i>
-          <span>平均分 88.3，超过 76% 的同学，继续加油！</span>
-        </div>
+          <div class="score-summary">
+            <i class="iconfont icon-medal"></i>
+            <span>平均分 {{ formatScore(analysis?.avgExamScore) }}，已批阅 {{ examScores.length }} 场考试，继续加油！</span>
+          </div>
+        </template>
+        <el-empty v-else description="暂无已批阅的考试成绩" :image-size="70" />
       </section>
 
       <section class="panel">
@@ -115,25 +260,28 @@ const preferences = [
           <h2>学习偏好分布</h2>
           <span class="panel-tip">按学习时长统计</span>
         </div>
-        <div class="preference-list">
-          <div v-for="item in preferences" :key="item.name" class="preference-item">
-            <div class="preference-head">
-              <span class="preference-dot" :style="{ background: item.color }"></span>
-              <span class="preference-name">{{ item.name }}</span>
-              <span class="preference-percent">{{ item.percent }}%</span>
+        <template v-if="preferences.length">
+          <div class="preference-list">
+            <div v-for="item in preferences" :key="item.learnType" class="preference-item">
+              <div class="preference-head">
+                <span class="preference-dot" :style="{ background: item.color }"></span>
+                <span class="preference-name">{{ item.typeName }}</span>
+                <span class="preference-percent">{{ item.percent }}%</span>
+              </div>
+              <el-progress
+                :percentage="item.percent"
+                :stroke-width="10"
+                :show-text="false"
+                :color="item.color"
+              />
             </div>
-            <el-progress
-              :percentage="item.percent"
-              :stroke-width="10"
-              :show-text="false"
-              :color="item.color"
-            />
           </div>
-        </div>
-        <div class="preference-tip">
-          <i class="iconfont icon-play-cover"></i>
-          <span>你更偏好视频学习，建议搭配文档与练习巩固知识</span>
-        </div>
+          <div class="preference-tip">
+            <i class="iconfont icon-play-cover"></i>
+            <span>{{ preferenceTip }}</span>
+          </div>
+        </template>
+        <el-empty v-else description="暂无学习偏好数据" :image-size="70" />
       </section>
     </div>
   </div>
@@ -144,6 +292,29 @@ const preferences = [
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+.study-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  padding: 14px 22px;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(31, 78, 153, 0.06);
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #6b7688;
+}
+
+.meta-item .iconfont {
+  font-size: 16px;
+  color: #2f6bff;
 }
 
 .stats {
@@ -294,7 +465,7 @@ const preferences = [
   transition: height 0.4s;
 }
 
-.bar-item:nth-child(6) .bar-fill {
+.bar-fill.is-highlight {
   background: linear-gradient(180deg, #56e0b4, #12b886);
 }
 
@@ -307,7 +478,11 @@ const preferences = [
 .progress-list {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
+}
+
+.progress-item {
+  cursor: pointer;
 }
 
 .progress-head {
@@ -322,6 +497,14 @@ const preferences = [
 }
 
 .progress-percent {
+  color: #8a94a6;
+}
+
+.progress-sub {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 12px;
   color: #8a94a6;
 }
 

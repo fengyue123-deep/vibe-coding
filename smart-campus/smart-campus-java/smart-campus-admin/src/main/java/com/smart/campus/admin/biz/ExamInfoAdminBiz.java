@@ -13,21 +13,28 @@ import com.smart.campus.entity.po.CourseInfo;
 import com.smart.campus.entity.po.ExamClass;
 import com.smart.campus.entity.po.ExamInfo;
 import com.smart.campus.entity.po.PaperInfo;
+import com.smart.campus.entity.po.Student;
 import com.smart.campus.entity.po.SysUser;
 import com.smart.campus.entity.query.ClassInfoQuery;
 import com.smart.campus.entity.query.CourseInfoQuery;
 import com.smart.campus.entity.query.ExamClassQuery;
 import com.smart.campus.entity.query.ExamInfoQuery;
 import com.smart.campus.entity.query.PaperInfoQuery;
+import com.smart.campus.entity.query.StudentQuery;
 import com.smart.campus.entity.vo.PaginationResultVo;
+import com.smart.campus.enums.DateTimePatternEnum;
+import com.smart.campus.enums.MessageTypeEnum;
 import com.smart.campus.enums.ResponseCodeEnum;
 import com.smart.campus.exception.BusinessException;
 import com.smart.campus.service.ClassInfoService;
 import com.smart.campus.service.CourseInfoService;
 import com.smart.campus.service.ExamClassService;
 import com.smart.campus.service.ExamInfoService;
+import com.smart.campus.service.MessageSendService;
 import com.smart.campus.service.PaperInfoService;
+import com.smart.campus.service.StudentService;
 import com.smart.campus.service.SysUserService;
+import com.smart.campus.utils.DateUtils;
 import jakarta.annotation.Resource;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
@@ -75,6 +82,12 @@ public class ExamInfoAdminBiz {
 
     @Resource
     private SysUserService sysUserService;
+
+    @Resource
+    private StudentService studentService;
+
+    @Resource
+    private MessageSendService messageSendService;
 
     /**
      * 分页查询考试列表
@@ -203,6 +216,9 @@ public class ExamInfoAdminBiz {
         examInfoService.add(bean);
 
         saveExamClasses(bean.getExamId(), dto.getClassIds(), now);
+        if (Integer.valueOf(1).equals(bean.getStatus())) {
+            sendExamArrangeMessage(bean, dto.getClassIds(), "考试安排");
+        }
     }
 
     /**
@@ -220,6 +236,11 @@ public class ExamInfoAdminBiz {
 
         examClassService.deleteByExamId(exist.getExamId());
         saveExamClasses(exist.getExamId(), dto.getClassIds(), new Date());
+        if (Integer.valueOf(1).equals(dto.getStatus())) {
+            bean.setExamId(exist.getExamId());
+            bean.setCreatorId(exist.getCreatorId());
+            sendExamArrangeMessage(bean, dto.getClassIds(), "考试安排更新");
+        }
     }
 
     /**
@@ -235,6 +256,9 @@ public class ExamInfoAdminBiz {
         bean.setStatus(status);
         bean.setUpdateTime(new Date());
         examInfoService.updateByExamId(bean, exist.getExamId());
+        if (status == 1 && !Integer.valueOf(1).equals(exist.getStatus())) {
+            sendExamArrangeMessage(exist, loadExamClassIds(exist.getExamId()), "考试安排");
+        }
     }
 
     /**
@@ -391,6 +415,50 @@ public class ExamInfoAdminBiz {
             map.put(user.getUserId(), user.getRealName());
         }
         return map;
+    }
+
+    /**
+     * 向参考班级学生下发考试安排消息
+     */
+    private void sendExamArrangeMessage(ExamInfo exam, List<Long> classIds, String titlePrefix) {
+        if (exam == null || classIds == null || classIds.isEmpty()) {
+            return;
+        }
+        List<Long> distinctClassIds = classIds.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (distinctClassIds.isEmpty()) {
+            return;
+        }
+        StudentQuery studentQuery = new StudentQuery();
+        studentQuery.setClassIds(distinctClassIds);
+        List<Long> receiverIds = studentService.findListByParam(studentQuery).stream()
+                .map(Student::getUserId)
+                .collect(Collectors.toList());
+        if (receiverIds.isEmpty()) {
+            return;
+        }
+
+        String title = titlePrefix + "：" + exam.getExamName();
+        StringBuilder content = new StringBuilder();
+        content.append("考试《").append(exam.getExamName()).append("》");
+        if (StringUtils.hasText(exam.getCourseId())) {
+            CourseInfo course = courseInfoService.getByCourseId(exam.getCourseId());
+            if (course != null && StringUtils.hasText(course.getCourseName())) {
+                content.append("（所属课程：").append(course.getCourseName()).append("）");
+            }
+        }
+        content.append("将于 ").append(formatDate(exam.getStartTime())).append(" 开考，")
+                .append(formatDate(exam.getEndTime())).append(" 截止，考试时长 ")
+                .append(exam.getDuration() == null ? 0 : exam.getDuration())
+                .append(" 分钟，请提前做好准备。");
+        messageSendService.sendMessage(MessageTypeEnum.EXAM_ARRANGE.getType(), title, content.toString(),
+                exam.getExamId(), exam.getCourseId(), exam.getCreatorId(), receiverIds);
+    }
+
+    private String formatDate(Date date) {
+        return date == null ? "" : DateUtils.format(date, DateTimePatternEnum.YYYY_MM_DD_HH_MM_SS.getPattern());
     }
 
     private ExamInfo requireExam(String examId) throws BusinessException {

@@ -57,6 +57,11 @@ public interface CourseChapterService {
 	Integer deleteByChapterId(String chapterId);
 
 	/**
+	 * 按课程ID集合批量查询章节
+	*/
+	List<CourseChapter> findListByCourseIds(List<String> courseIds);
+
+	/**
 	 * 按课程ID集合统计章节数量
 	*/
 	List<Map<String, Object>> findCountGroupByCourseIds(List<String> courseIds);

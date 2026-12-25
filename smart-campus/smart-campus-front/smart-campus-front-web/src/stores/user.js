@@ -22,6 +22,18 @@ export const useUserStore = defineStore('studentUser', () => {
     return name.charAt(0)
   })
 
+  // 头像访问地址：后端存的是头像文件名，通过个人中心头像接口读取
+  const avatarUrl = computed(() => {
+    const avatar = userInfo.value.avatar
+    if (!avatar) {
+      return ''
+    }
+    if (avatar.startsWith('http://') || avatar.startsWith('https://') || avatar.startsWith('data:')) {
+      return avatar
+    }
+    return `/api/studentProfile/avatar/${avatar}`
+  })
+
   function setToken(value) {
     token.value = value
     saveToken(value)
@@ -43,6 +55,7 @@ export const useUserStore = defineStore('studentUser', () => {
     token,
     userInfo,
     avatarText,
+    avatarUrl,
     setToken,
     setUserInfo,
     logout

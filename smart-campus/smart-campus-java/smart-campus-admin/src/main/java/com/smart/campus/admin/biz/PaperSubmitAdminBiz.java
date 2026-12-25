@@ -20,10 +20,12 @@ import com.smart.campus.entity.query.PaperSubmitAnswerQuery;
 import com.smart.campus.entity.query.PaperSubmitQuery;
 import com.smart.campus.entity.query.StudentQuery;
 import com.smart.campus.entity.vo.PaginationResultVo;
+import com.smart.campus.enums.MessageTypeEnum;
 import com.smart.campus.enums.ResponseCodeEnum;
 import com.smart.campus.exception.BusinessException;
 import com.smart.campus.service.ClassInfoService;
 import com.smart.campus.service.ExamInfoService;
+import com.smart.campus.service.MessageSendService;
 import com.smart.campus.service.PaperInfoService;
 import com.smart.campus.service.PaperQuestionService;
 import com.smart.campus.service.PaperSubmitAnswerService;
@@ -42,6 +44,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -72,6 +75,11 @@ public class PaperSubmitAdminBiz {
      */
     private static final int GRADE_TYPE_MANUAL = 2;
 
+    /**
+     * 提交类型：课后习题
+     */
+    private static final int SUBMIT_TYPE_HOMEWORK = 2;
+
     @Resource
     private PaperSubmitService paperSubmitService;
 
@@ -101,6 +109,9 @@ public class PaperSubmitAdminBiz {
 
     @Resource
     private ExamInfoService examInfoService;
+
+    @Resource
+    private MessageSendService messageSendService;
 
     /**
      * 分页查询考试提交列表
@@ -301,9 +312,70 @@ public class PaperSubmitAdminBiz {
     }
 
     /**
+     * 批量批阅：一次性保存同一份答卷下多道简答题的得分与评语，再统一汇总成绩
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public int gradeBatch(String submitId, List<SubmitGradeDTO> gradeList) throws BusinessException {
+        requireSubmit(submitId);
+        if (gradeList == null || gradeList.isEmpty()) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600.getCode(), "请先填写要批阅的简答题得分");
+        }
+
+        // 一次查出该答卷全部答题明细，避免逐题查询
+        PaperSubmitAnswerQuery answerQuery = new PaperSubmitAnswerQuery();
+        answerQuery.setSubmitId(submitId);
+        Map<String, PaperSubmitAnswer> answerMap = new HashMap<>();
+        for (PaperSubmitAnswer answer : paperSubmitAnswerService.findListByParam(answerQuery)) {
+            answerMap.put(answer.getAnswerId(), answer);
+        }
+
+        Date now = new Date();
+        Long graderId = AdminLoginContext.getUserId();
+        List<PaperSubmitAnswer> updates = new ArrayList<>();
+        Set<String> handledIds = new HashSet<>();
+        for (SubmitGradeDTO dto : gradeList) {
+            if (dto == null || !StringUtils.hasText(dto.getAnswerId())) {
+                throw new BusinessException(ResponseCodeEnum.CODE_600.getCode(), "答题明细ID不能为空");
+            }
+            if (!handledIds.add(dto.getAnswerId())) {
+                throw new BusinessException(ResponseCodeEnum.CODE_600.getCode(), "答题明细重复提交");
+            }
+            PaperSubmitAnswer answer = answerMap.get(dto.getAnswerId());
+            if (answer == null) {
+                throw new BusinessException(ResponseCodeEnum.CODE_600.getCode(), "答题明细不存在");
+            }
+            if (answer.getQuestionType() == null || answer.getQuestionType() != QUESTION_TYPE_SHORT
+                    || answer.getGradeType() == null || answer.getGradeType() != GRADE_TYPE_MANUAL) {
+                throw new BusinessException(ResponseCodeEnum.CODE_600.getCode(), "仅简答题支持人工批阅");
+            }
+            BigDecimal maxScore = answer.getQuestionScore() == null ? BigDecimal.ZERO : answer.getQuestionScore();
+            BigDecimal score = dto.getScoreObtained();
+            if (score == null || score.compareTo(BigDecimal.ZERO) < 0 || score.compareTo(maxScore) > 0) {
+                throw new BusinessException(ResponseCodeEnum.CODE_600.getCode(),
+                        "第 " + answer.getQuestionNo() + " 题得分需在 0 到 "
+                                + maxScore.stripTrailingZeros().toPlainString() + " 之间");
+            }
+            PaperSubmitAnswer updateAnswer = new PaperSubmitAnswer();
+            updateAnswer.setAnswerId(answer.getAnswerId());
+            updateAnswer.setScoreObtained(score);
+            // 满分记为正确，否则记为错误；批阅后 is_correct 不再为空，前端据此结束“待批阅”状态
+            updateAnswer.setIsCorrect(score.compareTo(maxScore) >= 0 ? 1 : 0);
+            updateAnswer.setTeacherComment(trim(dto.getTeacherComment()));
+            updates.add(updateAnswer);
+        }
+
+        paperSubmitAnswerService.updateGradeBatch(updates, graderId, now);
+        rollupResult(submitId, now, graderId);
+        return updates.size();
+    }
+
+    /**
      * 重新汇总提交成绩：客观题 + 主观题得分、未批阅数、及格判定、提交状态
      */
     private void rollupResult(String submitId, Date now, Long graderId) {
+        PaperSubmit submit = paperSubmitService.getBySubmitId(submitId);
+        int previousStatus = submit == null || submit.getStatus() == null ? -1 : submit.getStatus();
+
         PaperSubmitAnswerQuery answerQuery = new PaperSubmitAnswerQuery();
         answerQuery.setSubmitId(submitId);
         List<PaperSubmitAnswer> answers = paperSubmitAnswerService.findListByParam(answerQuery);
@@ -343,6 +415,7 @@ public class PaperSubmitAdminBiz {
         PaperSubmitResult result = paperSubmitResultService.getBySubmitId(submitId);
         BigDecimal passScore = result == null ? BigDecimal.ZERO
                 : (result.getPassScore() == null ? BigDecimal.ZERO : result.getPassScore());
+        Integer isPass = computeIsPass(score, passScore);
 
         PaperSubmit updateSubmit = new PaperSubmit();
         updateSubmit.setStatus(submitStatus);
@@ -359,11 +432,63 @@ public class PaperSubmitAdminBiz {
         updateResult.setSubjectivePending(subjectivePending);
         updateResult.setUpdateTime(now);
         if (submitStatus == SUBMIT_STATUS_FINISHED) {
-            updateResult.setIsPass(computeIsPass(score, passScore));
+            updateResult.setIsPass(isPass);
             updateResult.setGradedBy(graderId);
             updateResult.setGradedTime(now);
         }
         paperSubmitResultService.updateBySubmitId(updateResult, submitId);
+
+        // 批阅完成状态流转（未完成 → 完成）时，向学生下发批阅消息
+        if (submitStatus == SUBMIT_STATUS_FINISHED && previousStatus != SUBMIT_STATUS_FINISHED) {
+            sendGradeMessage(submit, score, passScore, isPass, graderId);
+        }
+    }
+
+    /**
+     * 向学生下发批阅完成消息：课后习题 → 课后习题批阅；考试 → 考试批阅
+     */
+    private void sendGradeMessage(PaperSubmit submit, BigDecimal score, BigDecimal passScore, Integer isPass,
+            Long graderId) {
+        if (submit == null || submit.getStudentId() == null) {
+            return;
+        }
+        boolean isHomework = submit.getSubmitType() != null && submit.getSubmitType() == SUBMIT_TYPE_HOMEWORK;
+        String targetName = null;
+        if (isHomework) {
+            if (StringUtils.hasText(submit.getPaperId())) {
+                PaperInfo paper = paperInfoService.getByPaperId(submit.getPaperId());
+                if (paper != null && StringUtils.hasText(paper.getPaperName())) {
+                    targetName = paper.getPaperName();
+                }
+            }
+        } else if (StringUtils.hasText(submit.getExamId())) {
+            ExamInfo exam = examInfoService.getByExamId(submit.getExamId());
+            if (exam != null && StringUtils.hasText(exam.getExamName())) {
+                targetName = exam.getExamName();
+            }
+        }
+        if (!StringUtils.hasText(targetName) && StringUtils.hasText(submit.getPaperId())) {
+            PaperInfo paper = paperInfoService.getByPaperId(submit.getPaperId());
+            if (paper != null && StringUtils.hasText(paper.getPaperName())) {
+                targetName = paper.getPaperName();
+            }
+        }
+        if (!StringUtils.hasText(targetName)) {
+            targetName = isHomework ? "课后习题" : "考试";
+        }
+
+        String title = isHomework ? "课后习题批阅完成：" + targetName : "考试成绩已发布：" + targetName;
+        String passText = isPass != null && isPass == 1 ? "已通过" : "未通过";
+        String content = (isHomework ? "你的课后习题《" : "你的考试《") + targetName + "》已批阅完成，最终得分 "
+                + formatScore(score) + " 分（及格线 " + formatScore(passScore) + " 分），" + passText + "，点击查看批阅详情。";
+        messageSendService.sendMessage(
+                isHomework ? MessageTypeEnum.HOMEWORK_GRADE.getType() : MessageTypeEnum.EXAM_GRADE.getType(),
+                title, content, submit.getSubmitId(), submit.getCourseId(), graderId,
+                List.of(submit.getStudentId()));
+    }
+
+    private String formatScore(BigDecimal value) {
+        return value == null ? "0" : value.stripTrailingZeros().toPlainString();
     }
 
     private Integer computeIsPass(BigDecimal score, BigDecimal passScore) {

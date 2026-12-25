@@ -1,6 +1,7 @@
 package com.smart.campus.web.biz;
 
 import com.smart.campus.entity.po.CourseClass;
+import com.smart.campus.entity.po.CourseInfo;
 import com.smart.campus.entity.po.CourseResource;
 import com.smart.campus.entity.po.PaperInfo;
 import com.smart.campus.entity.po.PaperQuestion;
@@ -13,10 +14,13 @@ import com.smart.campus.entity.po.Student;
 import com.smart.campus.entity.query.CourseClassQuery;
 import com.smart.campus.entity.query.PaperQuestionQuery;
 import com.smart.campus.entity.query.PaperSubmitAnswerQuery;
+import com.smart.campus.enums.MessageTypeEnum;
 import com.smart.campus.enums.ResponseCodeEnum;
 import com.smart.campus.exception.BusinessException;
 import com.smart.campus.service.CourseClassService;
+import com.smart.campus.service.CourseInfoService;
 import com.smart.campus.service.CourseResourceService;
+import com.smart.campus.service.MessageSendService;
 import com.smart.campus.service.PaperInfoService;
 import com.smart.campus.service.PaperQuestionService;
 import com.smart.campus.service.PaperSubmitAnswerService;
@@ -123,16 +127,30 @@ public class HomeworkWebBiz {
     @Resource
     private PaperSubmitResultService paperSubmitResultService;
 
+    @Resource
+    private CourseInfoService courseInfoService;
+
+    @Resource
+    private MessageSendService messageSendService;
+
     /**
      * 进入课后习题作答页：校验资源与课程归属，返回题目（不含答案）
+     * redo=true 表示重做：忽略历史提交状态，返回空白作答页
      */
-    public HomeworkTakeWebVO take(String courseResourceId) throws BusinessException {
+    public HomeworkTakeWebVO take(String courseResourceId, boolean redo) throws BusinessException {
         Student student = requireStudent();
         CourseResource resource = requireResourceForStudent(student, courseResourceId);
         PaperInfo paper = requirePaper(resource);
 
         PaperSubmit submit = paperSubmitService.getByStudentIdAndCourseResourceId(
                 student.getUserId(), resource.getId());
+        // 老师已批阅完成（status=2）后不允许再重复练习
+        if (redo && submit != null && submit.getStatus() != null
+                && submit.getStatus() == SUBMIT_STATUS_FINISHED) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600.getCode(), "老师已批阅完成，不能重复练习");
+        }
+        boolean submitted = !redo && submit != null
+                && submit.getStatus() != null && submit.getStatus() >= SUBMIT_STATUS_PENDING;
 
         HomeworkTakeWebVO vo = new HomeworkTakeWebVO();
         vo.setCourseResourceId(resource.getId());
@@ -144,8 +162,8 @@ public class HomeworkWebBiz {
         vo.setDuration(paper.getDuration());
         vo.setTotalScore(paper.getTotalScore());
         vo.setPassScore(paper.getPassScore());
-        vo.setSubmitted(submit != null && submit.getStatus() != null && submit.getStatus() >= SUBMIT_STATUS_PENDING);
-        vo.setSubmitStatus(submit == null ? null : submit.getStatus());
+        vo.setSubmitted(submitted);
+        vo.setSubmitStatus(submitted ? submit.getStatus() : null);
         vo.setQuestions(buildQuestionList(paper.getPaperId()));
         return vo;
     }
@@ -165,7 +183,15 @@ public class HomeworkWebBiz {
         PaperSubmit exist = paperSubmitService.getByStudentIdAndCourseResourceId(
                 student.getUserId(), resource.getId());
         if (exist != null) {
-            throw new BusinessException(ResponseCodeEnum.CODE_600.getCode(), "该课后习题已提交，请勿重复提交");
+            // 老师已批阅完成（status=2）后不允许重做覆盖成绩
+            if (exist.getStatus() != null && exist.getStatus() == SUBMIT_STATUS_FINISHED) {
+                throw new BusinessException(ResponseCodeEnum.CODE_600.getCode(), "老师已批阅完成，不能重复练习");
+            }
+            if (!Boolean.TRUE.equals(dto.getRedo())) {
+                throw new BusinessException(ResponseCodeEnum.CODE_600.getCode(), "该课后习题已提交，请勿重复提交");
+            }
+            // 重做：覆盖历史提交（清理旧答题明细 / 成绩 / 提交记录）
+            deleteSubmitCascade(exist.getSubmitId());
         }
 
         List<PaperQuestion> paperQuestions = loadPaperQuestions(paper.getPaperId());
@@ -237,7 +263,7 @@ public class HomeworkWebBiz {
                     wrongCount++;
                 }
             } else {
-                // 简答题：不自动判分，等待人工批阅；得分列 NOT NULL，未批阅前置 0，以 grade_time 判定待批阅
+                // 简答题由教师人工批阅：先记为待批阅，得分暂记 0
                 answer.setGradeType(GRADE_TYPE_MANUAL);
                 answer.setScoreObtained(BigDecimal.ZERO);
                 subjectiveTotal++;
@@ -278,7 +304,8 @@ public class HomeworkWebBiz {
         result.setSubjectiveScore(subjectiveScore);
         result.setScore(score);
         result.setPassScore(passScore);
-        result.setIsPass(computeIsPass(score, passScore, submitStatus));
+        Integer isPass = computeIsPass(score, passScore, submitStatus);
+        result.setIsPass(isPass);
         result.setCorrectCount(correctCount);
         result.setWrongCount(wrongCount);
         result.setSubjectiveTotal(subjectiveTotal);
@@ -287,6 +314,40 @@ public class HomeworkWebBiz {
         result.setCreateTime(now);
         result.setUpdateTime(now);
         paperSubmitResultService.add(result);
+
+        // 无主观题（全客观题）时提交即批阅完成，立刻向学生下发课后习题批阅消息；含主观题则等人工批阅后由管理端下发
+        if (submitStatus == SUBMIT_STATUS_FINISHED) {
+            sendHomeworkGradeMessage(resource, paper, student, submitId, score, passScore, isPass);
+        }
+    }
+
+    /**
+     * 向学生下发课后习题批阅消息
+     */
+    private void sendHomeworkGradeMessage(CourseResource resource, PaperInfo paper, Student student,
+            String submitId, BigDecimal score, BigDecimal passScore, Integer isPass) {
+        if (resource == null || student == null || student.getUserId() == null) {
+            return;
+        }
+        String homeworkName = paper != null && StringUtils.hasText(paper.getPaperName())
+                ? paper.getPaperName() : "课后习题";
+        Long senderId = null;
+        if (StringUtils.hasText(resource.getCourseId())) {
+            CourseInfo course = courseInfoService.getByCourseId(resource.getCourseId());
+            if (course != null) {
+                senderId = course.getTeacherId();
+            }
+        }
+        String title = "课后习题批阅完成：" + homeworkName;
+        String content = "你的课后习题《" + homeworkName + "》已批阅完成，最终得分 " + formatScore(score)
+                + " 分（及格线 " + formatScore(passScore) + " 分），"
+                + (isPass != null && isPass == 1 ? "已通过" : "未通过") + "，点击查看批阅详情。";
+        messageSendService.sendMessage(MessageTypeEnum.HOMEWORK_GRADE.getType(), title, content, submitId,
+                resource.getCourseId(), senderId, List.of(student.getUserId()));
+    }
+
+    private String formatScore(BigDecimal value) {
+        return value == null ? "0" : value.stripTrailingZeros().toPlainString();
     }
 
     /**
@@ -544,6 +605,15 @@ public class HomeworkWebBiz {
                 .filter(StringUtils::hasText)
                 .distinct()
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * 清理历史提交关联数据（重做覆盖前调用）
+     */
+    private void deleteSubmitCascade(String submitId) {
+        paperSubmitAnswerService.deleteBySubmitId(submitId);
+        paperSubmitResultService.deleteBySubmitId(submitId);
+        paperSubmitService.deleteBySubmitId(submitId);
     }
 
     private String newId() {
